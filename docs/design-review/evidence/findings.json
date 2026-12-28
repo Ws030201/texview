@@ -1,0 +1,1554 @@
+{
+  "runs": [
+    "scope",
+    "viewport+refresh",
+    "compare+download+reader"
+  ],
+  "regions": {
+    "01-stale": {
+      "size": [
+        1366,
+        768
+      ],
+      "targets": [
+        [
+          346,
+          250,
+          121,
+          38
+        ],
+        [
+          353,
+          422,
+          65,
+          26
+        ]
+      ]
+    },
+    "02-overview": {
+      "size": [
+        1366,
+        768
+      ],
+      "targets": [
+        [
+          977,
+          176,
+          331,
+          38
+        ],
+        [
+          304,
+          249,
+          1004,
+          48
+        ],
+        [
+          433,
+          484,
+          45,
+          30
+        ]
+      ]
+    },
+    "03-search": {
+      "size": [
+        1366,
+        768
+      ],
+      "targets": [
+        [
+          351,
+          19,
+          390,
+          42
+        ],
+        [
+          977,
+          176,
+          103,
+          38
+        ],
+        [
+          433,
+          412,
+          151,
+          23
+        ]
+      ]
+    },
+    "04-opened": {
+      "size": [
+        1366,
+        768
+      ],
+      "targets": [
+        [
+          147,
+          11,
+          197,
+          34
+        ],
+        [
+          91,
+          738,
+          69,
+          21
+        ]
+      ]
+    },
+    "05-folder": {
+      "size": [
+        1366,
+        768
+      ],
+      "targets": [
+        [
+          1226,
+          257,
+          82,
+          32
+        ],
+        [
+          977,
+          176,
+          103,
+          38
+        ],
+        [
+          1235,
+          109,
+          35,
+          35
+        ]
+      ]
+    },
+    "06-package": {
+      "size": [
+        1366,
+        768
+      ],
+      "targets": [
+        [
+          1074,
+          257,
+          145,
+          32
+        ],
+        [
+          1203,
+          176,
+          105,
+          38
+        ],
+        [
+          433,
+          412,
+          151,
+          23
+        ]
+      ]
+    },
+    "07-downloaded": {
+      "size": [
+        1366,
+        768
+      ],
+      "targets": [
+        [
+          485,
+          689,
+          395,
+          53
+        ]
+      ]
+    },
+    "08-select": {
+      "size": [
+        1366,
+        768
+      ],
+      "targets": [
+        [
+          640,
+          691,
+          332,
+          53
+        ],
+        [
+          747,
+          381,
+          32,
+          26
+        ]
+      ]
+    },
+    "09-lost": {
+      "size": [
+        1366,
+        768
+      ],
+      "targets": [
+        [
+          351,
+          19,
+          390,
+          42
+        ],
+        [
+          1257,
+          381,
+          32,
+          26
+        ]
+      ]
+    },
+    "10-reselect": {
+      "size": [
+        1366,
+        768
+      ],
+      "targets": [
+        [
+          640,
+          691,
+          332,
+          53
+        ],
+        [
+          351,
+          19,
+          390,
+          42
+        ]
+      ]
+    },
+    "11-shared": {
+      "size": [
+        1366,
+        768
+      ],
+      "targets": [
+        [
+          1226,
+          257,
+          82,
+          32
+        ],
+        [
+          304,
+          325,
+          1004,
+          26
+        ]
+      ]
+    },
+    "12-empty": {
+      "size": [
+        1366,
+        768
+      ],
+      "targets": [
+        [
+          977,
+          176,
+          331,
+          38
+        ],
+        [
+          304,
+          321,
+          1004,
+          200
+        ]
+      ]
+    },
+    "13-project-1024": {
+      "size": [
+        1024,
+        768
+      ],
+      "targets": [
+        [
+          218,
+          287,
+          780,
+          47
+        ],
+        [
+          218,
+          242,
+          780,
+          93
+        ],
+        [
+          347,
+          450,
+          151,
+          23
+        ]
+      ]
+    },
+    "13-project-844": {
+      "size": [
+        844,
+        390
+      ],
+      "targets": [
+        [
+          202,
+          336,
+          621,
+          47
+        ],
+        [
+          202,
+          291,
+          621,
+          93
+        ],
+        [
+          331,
+          499,
+          151,
+          23
+        ]
+      ]
+    },
+    "13-project-390": {
+      "size": [
+        390,
+        844
+      ],
+      "targets": [
+        [
+          10,
+          355,
+          370,
+          42
+        ],
+        [
+          10,
+          309,
+          370,
+          89
+        ],
+        [
+          93,
+          496,
+          142,
+          22
+        ]
+      ]
+    },
+    "13-project-320": {
+      "size": [
+        320,
+        568
+      ],
+      "targets": [
+        [
+          10,
+          383,
+          300,
+          42
+        ],
+        [
+          10,
+          337,
+          300,
+          89
+        ],
+        [
+          93,
+          523,
+          142,
+          22
+        ]
+      ]
+    },
+    "14-sync-on": {
+      "size": [
+        390,
+        844
+      ],
+      "targets": [
+        [
+          45,
+          7,
+          81,
+          38
+        ],
+        [
+          312,
+          8,
+          68,
+          36
+        ]
+      ]
+    },
+    "15-sync-off": {
+      "size": [
+        390,
+        844
+      ],
+      "targets": [
+        [
+          45,
+          7,
+          81,
+          38
+        ],
+        [
+          312,
+          8,
+          68,
+          36
+        ]
+      ]
+    },
+    "16-zoom": {
+      "size": [
+        1366,
+        768
+      ],
+      "targets": [
+        [
+          1059,
+          10,
+          77,
+          34
+        ],
+        [
+          0,
+          55,
+          683,
+          50
+        ]
+      ]
+    },
+    "17-figure": {
+      "size": [
+        390,
+        844
+      ],
+      "targets": [
+        [
+          9,
+          709,
+          372,
+          58
+        ],
+        [
+          19,
+          35,
+          352,
+          20
+        ],
+        [
+          9,
+          675,
+          372,
+          34
+        ]
+      ]
+    },
+    "18-home-1366": {
+      "size": [
+        1366,
+        768
+      ],
+      "targets": [
+        [
+          304,
+          109,
+          1004,
+          208
+        ],
+        [
+          323,
+          562,
+          282,
+          25
+        ],
+        [
+          304,
+          351,
+          1004,
+          40
+        ]
+      ]
+    },
+    "18-home-1280": {
+      "size": [
+        1280,
+        720
+      ],
+      "targets": [
+        [
+          285,
+          108,
+          941,
+          208
+        ],
+        [
+          304,
+          561,
+          261,
+          25
+        ],
+        [
+          285,
+          350,
+          941,
+          40
+        ]
+      ]
+    },
+    "18-home-844": {
+      "size": [
+        844,
+        390
+      ],
+      "targets": [
+        [
+          202,
+          108,
+          621,
+          184
+        ],
+        [
+          221,
+          537,
+          262,
+          25
+        ],
+        [
+          202,
+          326,
+          621,
+          40
+        ]
+      ]
+    },
+    "18-home-390": {
+      "size": [
+        390,
+        844
+      ],
+      "targets": [
+        [
+          10,
+          185,
+          370,
+          155
+        ],
+        [
+          25,
+          537,
+          339,
+          23
+        ],
+        [
+          10,
+          362,
+          370,
+          40
+        ]
+      ]
+    },
+    "18-home-375": {
+      "size": [
+        375,
+        655
+      ],
+      "targets": [
+        [
+          10,
+          185,
+          355,
+          155
+        ],
+        [
+          25,
+          537,
+          325,
+          23
+        ],
+        [
+          10,
+          362,
+          355,
+          40
+        ]
+      ]
+    },
+    "18-home-320": {
+      "size": [
+        320,
+        568
+      ],
+      "targets": [
+        [
+          10,
+          185,
+          300,
+          155
+        ],
+        [
+          25,
+          537,
+          270,
+          23
+        ],
+        [
+          10,
+          362,
+          300,
+          40
+        ]
+      ]
+    },
+    "19-list": {
+      "size": [
+        1366,
+        768
+      ],
+      "targets": [
+        [
+          304,
+          351,
+          1004,
+          38
+        ],
+        [
+          351,
+          19,
+          390,
+          42
+        ]
+      ]
+    },
+    "20-quick": {
+      "size": [
+        1366,
+        768
+      ],
+      "targets": [
+        [
+          417,
+          111,
+          522,
+          40
+        ],
+        [
+          364,
+          162,
+          638,
+          303
+        ]
+      ]
+    },
+    "21-menu": {
+      "size": [
+        1366,
+        768
+      ],
+      "targets": [
+        [
+          417,
+          416,
+          196,
+          248
+        ]
+      ]
+    },
+    "22-refresh": {
+      "size": [
+        1366,
+        768
+      ],
+      "targets": [
+        [
+          542,
+          689,
+          283,
+          53
+        ],
+        [
+          578,
+          667,
+          35,
+          35
+        ]
+      ]
+    },
+    "23-keyboard": {
+      "size": [
+        390,
+        844
+      ],
+      "targets": [
+        [
+          60,
+          21,
+          264,
+          40
+        ]
+      ]
+    },
+    "24-project-dark": {
+      "size": [
+        1366,
+        768
+      ],
+      "targets": [
+        [
+          977,
+          176,
+          331,
+          38
+        ],
+        [
+          485,
+          383,
+          58,
+          23
+        ]
+      ]
+    },
+    "25-chosen-pair": {
+      "size": [
+        1366,
+        768
+      ],
+      "targets": [
+        [
+          1089,
+          176,
+          105,
+          38
+        ],
+        [
+          689,
+          702,
+          95,
+          32
+        ],
+        [
+          943,
+          412,
+          151,
+          23
+        ],
+        [
+          433,
+          598,
+          40,
+          23
+        ]
+      ]
+    },
+    "26-pair-header": {
+      "size": [
+        1366,
+        768
+      ],
+      "targets": [
+        [
+          48,
+          63,
+          427,
+          34
+        ],
+        [
+          732,
+          63,
+          427,
+          34
+        ]
+      ]
+    },
+    "27-pair-batch": {
+      "size": [
+        1366,
+        768
+      ],
+      "targets": [
+        [
+          48,
+          63,
+          427,
+          34
+        ],
+        [
+          732,
+          63,
+          427,
+          34
+        ]
+      ]
+    },
+    "28-project-offline": {
+      "size": [
+        390,
+        844
+      ],
+      "targets": [
+        [
+          10,
+          147,
+          370,
+          44
+        ]
+      ]
+    },
+    "29-reader-four": {
+      "size": [
+        390,
+        844
+      ],
+      "targets": [
+        [
+          57,
+          802,
+          37,
+          30
+        ],
+        [
+          94,
+          807,
+          21,
+          20
+        ],
+        [
+          83,
+          9,
+          123,
+          32
+        ]
+      ]
+    },
+    "30-reader-five": {
+      "size": [
+        390,
+        844
+      ],
+      "targets": [
+        [
+          59,
+          802,
+          37,
+          30
+        ],
+        [
+          96,
+          807,
+          21,
+          20
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    }
+  },
+  "stale": [
+    "最近更新\n河流监测 · 英文主稿\n125.9 KB · 1 分钟前更新\n共 3 页\n阅读最新稿\n查看项目",
+    "待更新"
+  ],
+  "initial": {
+    "visible": [
+      "河流监测 · 英文主稿",
+      "河流监测 · 中文译稿",
+      "extra"
+    ],
+    "read": "新标签页打开 · 河流监测 · 英文主稿",
+    "read_label": "阅读文稿",
+    "bundle": "打包下载",
+    "status": "3 篇文稿 · 4 张图 · 1 个表 · 1 份笔记 · 1 份数据",
+    "selected": 0
+  },
+  "query": {
+    "visible": [
+      "河流监测 · 中文译稿"
+    ],
+    "read": "新标签页打开 · 河流监测 · 英文主稿",
+    "read_label": "阅读文稿",
+    "bundle": "打包下载",
+    "status": "3 篇文稿 · 4 张图 · 1 个表 · 1 份笔记 · 1 份数据",
+    "selected": 0
+  },
+  "opened": [
+    "experiment.pdf",
+    "/ 3",
+    "待重新编译"
+  ],
+  "folder": {
+    "visible": [
+      "河流监测 · 中文译稿"
+    ],
+    "read": "新标签页打开 · 河流监测 · 英文主稿",
+    "read_label": "阅读文稿",
+    "bundle": "打包下载",
+    "status": "3 篇文稿 · 4 张图 · 1 个表 · 1 份笔记 · 1 份数据",
+    "selected": 0
+  },
+  "share_keys": [
+    "project"
+  ],
+  "single": {
+    "visible": [
+      "河流监测 · 中文译稿"
+    ],
+    "read": "新标签页打开 · 河流监测 · 中文译稿",
+    "read_label": "阅读文稿",
+    "bundle": "打包下载",
+    "status": "3 篇文稿 · 4 张图 · 1 个表 · 1 份笔记 · 1 份数据",
+    "selected": 0
+  },
+  "zip": {
+    "name": "城市河流水质遥感监测与变化分析-figures.zip",
+    "files": [
+      "01-河流监测 · 英文主稿/河流监测 · 英文主稿.pdf",
+      "01-河流监测 · 英文主稿/figures/001-signal.pdf",
+      "01-河流监测 · 英文主稿/figures/002-means.png",
+      "01-河流监测 · 英文主稿/figures/003-observations.pdf",
+      "01-河流监测 · 英文主稿/captions.json",
+      "01-河流监测 · 英文主稿/图表目录.txt",
+      "02-河流监测 · 中文译稿/河流监测 · 中文译稿.pdf",
+      "03-extra/extra.pdf",
+      "figures/0001-城市河流水质遥感监测与变化分析-mean.png"
+    ],
+    "test": null
+  },
+  "selection_before": {
+    "visible": [
+      "河流监测 · 英文主稿",
+      "河流监测 · 中文译稿",
+      "extra"
+    ],
+    "read": "新标签页打开 · 河流监测 · 英文主稿",
+    "read_label": "阅读文稿",
+    "bundle": "打包下载",
+    "status": "3 篇文稿 · 4 张图 · 1 个表 · 1 份笔记 · 1 份数据",
+    "selected": "已选 1 篇"
+  },
+  "selection_filtered": {
+    "visible": [
+      "河流监测 · 中文译稿"
+    ],
+    "read": "新标签页打开 · 河流监测 · 英文主稿",
+    "read_label": "阅读文稿",
+    "bundle": "打包下载",
+    "status": "3 篇文稿 · 4 张图 · 1 个表 · 1 份笔记 · 1 份数据",
+    "selected": 0
+  },
+  "selection_after": {
+    "visible": [
+      "河流监测 · 中文译稿"
+    ],
+    "read": "新标签页打开 · 河流监测 · 英文主稿",
+    "read_label": "阅读文稿",
+    "bundle": "打包下载",
+    "status": "3 篇文稿 · 4 张图 · 1 个表 · 1 份笔记 · 1 份数据",
+    "selected": "已选 1 篇"
+  },
+  "selection_still_visible": {
+    "visible": [
+      "河流监测 · 英文主稿",
+      "河流监测 · 中文译稿"
+    ],
+    "read": "新标签页打开 · 河流监测 · 英文主稿",
+    "read_label": "阅读文稿",
+    "bundle": "打包下载",
+    "status": "3 篇文稿 · 4 张图 · 1 个表 · 1 份笔记 · 1 份数据",
+    "selected": 0
+  },
+  "shared_reopened": {
+    "visible": [
+      "河流监测 · 英文主稿",
+      "河流监测 · 中文译稿",
+      "extra"
+    ],
+    "read": "新标签页打开 · 河流监测 · 英文主稿",
+    "read_label": "阅读文稿",
+    "bundle": "打包下载",
+    "status": "3 篇文稿 · 4 张图 · 1 个表 · 1 份笔记 · 1 份数据",
+    "selected": 0
+  },
+  "empty": {
+    "visible": [],
+    "read": "新标签页打开 · 河流监测 · 英文主稿",
+    "read_label": "阅读文稿",
+    "bundle": "打包下载",
+    "status": "3 篇文稿 · 4 张图 · 1 个表 · 1 份笔记 · 1 份数据",
+    "selected": 0
+  },
+  "project_sizes": [
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "tabSpan": 426,
+      "tabAll": 426,
+      "lastTabRight": 746,
+      "hiddenPx": 0,
+      "firstTop": 371,
+      "firstBottom": 541,
+      "firstActionBottom": 521,
+      "firstFigureTop": 754,
+      "clickTargets": [
+        [
+          ".paperCard .openPaper",
+          45,
+          30
+        ],
+        [
+          ".paperActions .getPdf",
+          31,
+          30
+        ],
+        [
+          ".paperCard .selectBox",
+          32,
+          26
+        ],
+        [
+          "#quick",
+          163,
+          40
+        ]
+      ]
+    },
+    {
+      "viewport": [
+        1366,
+        768
+      ],
+      "tabSpan": 426,
+      "tabAll": 426,
+      "lastTabRight": 730,
+      "hiddenPx": 0,
+      "firstTop": 364,
+      "firstBottom": 534,
+      "firstActionBottom": 514,
+      "firstFigureTop": 748,
+      "clickTargets": [
+        [
+          ".paperCard .openPaper",
+          45,
+          30
+        ],
+        [
+          ".paperActions .getPdf",
+          31,
+          30
+        ],
+        [
+          ".paperCard .selectBox",
+          32,
+          26
+        ],
+        [
+          "#quick",
+          163,
+          40
+        ]
+      ]
+    },
+    {
+      "viewport": [
+        1280,
+        720
+      ],
+      "tabSpan": 426,
+      "tabAll": 426,
+      "lastTabRight": 711,
+      "hiddenPx": 0,
+      "firstTop": 360,
+      "firstBottom": 530,
+      "firstActionBottom": 510,
+      "firstFigureTop": 744,
+      "clickTargets": [
+        [
+          ".paperCard .openPaper",
+          45,
+          30
+        ],
+        [
+          ".paperActions .getPdf",
+          31,
+          30
+        ],
+        [
+          ".paperCard .selectBox",
+          32,
+          26
+        ],
+        [
+          "#quick",
+          163,
+          40
+        ]
+      ]
+    },
+    {
+      "viewport": [
+        1024,
+        768
+      ],
+      "tabSpan": 780,
+      "tabAll": 780,
+      "lastTabRight": 614,
+      "hiddenPx": 0,
+      "firstTop": 402,
+      "firstBottom": 572,
+      "firstActionBottom": 552,
+      "firstFigureTop": 971,
+      "clickTargets": [
+        [
+          ".paperCard .openPaper",
+          45,
+          30
+        ],
+        [
+          ".paperActions .getPdf",
+          31,
+          30
+        ],
+        [
+          ".paperCard .selectBox",
+          32,
+          26
+        ],
+        [
+          "#quick",
+          92,
+          40
+        ]
+      ]
+    },
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "tabSpan": 621,
+      "tabAll": 621,
+      "lastTabRight": 598,
+      "hiddenPx": 0,
+      "firstTop": 451,
+      "firstBottom": 621,
+      "firstActionBottom": 601,
+      "firstFigureTop": 1020,
+      "clickTargets": [
+        [
+          ".paperCard .openPaper",
+          45,
+          30
+        ],
+        [
+          ".paperActions .getPdf",
+          31,
+          30
+        ],
+        [
+          ".paperCard .selectBox",
+          32,
+          26
+        ],
+        [
+          "#quick",
+          31,
+          40
+        ]
+      ]
+    },
+    {
+      "viewport": [
+        768,
+        1024
+      ],
+      "tabSpan": 545,
+      "tabAll": 545,
+      "lastTabRight": 598,
+      "hiddenPx": 0,
+      "firstTop": 462,
+      "firstBottom": 631,
+      "firstActionBottom": 611,
+      "firstFigureTop": 1031,
+      "clickTargets": [
+        [
+          ".paperCard .openPaper",
+          45,
+          30
+        ],
+        [
+          ".paperActions .getPdf",
+          31,
+          30
+        ],
+        [
+          ".paperCard .selectBox",
+          32,
+          26
+        ],
+        [
+          "#quick",
+          31,
+          40
+        ]
+      ]
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "tabSpan": 370,
+      "tabAll": 372,
+      "lastTabRight": 382,
+      "hiddenPx": 2,
+      "firstTop": 453,
+      "firstBottom": 607,
+      "firstActionBottom": 593,
+      "firstFigureTop": 954,
+      "clickTargets": [
+        [
+          ".paperCard .openPaper",
+          24,
+          30
+        ],
+        [
+          ".paperActions .getPdf",
+          31,
+          30
+        ],
+        [
+          ".paperCard .selectBox",
+          32,
+          26
+        ],
+        [
+          "#quick",
+          33,
+          36
+        ]
+      ]
+    },
+    {
+      "viewport": [
+        375,
+        655
+      ],
+      "tabSpan": 355,
+      "tabAll": 372,
+      "lastTabRight": 382,
+      "hiddenPx": 17,
+      "firstTop": 453,
+      "firstBottom": 607,
+      "firstActionBottom": 593,
+      "firstFigureTop": 954,
+      "clickTargets": [
+        [
+          ".paperCard .openPaper",
+          24,
+          30
+        ],
+        [
+          ".paperActions .getPdf",
+          31,
+          30
+        ],
+        [
+          ".paperCard .selectBox",
+          32,
+          26
+        ],
+        [
+          "#quick",
+          33,
+          36
+        ]
+      ]
+    },
+    {
+      "viewport": [
+        320,
+        568
+      ],
+      "tabSpan": 300,
+      "tabAll": 372,
+      "lastTabRight": 382,
+      "hiddenPx": 72,
+      "firstTop": 481,
+      "firstBottom": 634,
+      "firstActionBottom": 620,
+      "firstFigureTop": 982,
+      "clickTargets": [
+        [
+          ".paperCard .openPaper",
+          24,
+          30
+        ],
+        [
+          ".paperActions .getPdf",
+          31,
+          30
+        ],
+        [
+          ".paperCard .selectBox",
+          32,
+          26
+        ],
+        [
+          "#quick",
+          33,
+          36
+        ]
+      ]
+    }
+  ],
+  "pair_on": [
+    "同步滚动",
+    "true",
+    "A\nB",
+    "河流监测 · 中文译稿"
+  ],
+  "pair_off": [
+    "同步滚动",
+    "false",
+    "A\nB"
+  ],
+  "pair_zoom": {
+    "toolbar": "width",
+    "firstSheets": [
+      816,
+      652
+    ]
+  },
+  "browser_back": {
+    "tab": "overview",
+    "preview": true,
+    "project": true
+  },
+  "home_sizes": [
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "heroTop": 114,
+      "heroHeight": 209,
+      "firstTop": 416,
+      "firstBottom": 717,
+      "firstTitle": 568,
+      "cardsVisible": 3,
+      "cardsPartial": 6,
+      "titlesVisible": 3,
+      "filterWidth": 313,
+      "titleTruncated": 3
+    },
+    {
+      "viewport": [
+        1366,
+        768
+      ],
+      "heroTop": 109,
+      "heroHeight": 208,
+      "firstTop": 410,
+      "firstBottom": 711,
+      "firstTitle": 562,
+      "cardsVisible": 3,
+      "cardsPartial": 6,
+      "titlesVisible": 3,
+      "filterWidth": 313,
+      "titleTruncated": 3
+    },
+    {
+      "viewport": [
+        1280,
+        720
+      ],
+      "heroTop": 108,
+      "heroHeight": 208,
+      "firstTop": 409,
+      "firstBottom": 710,
+      "firstTitle": 561,
+      "cardsVisible": 3,
+      "cardsPartial": 3,
+      "titlesVisible": 3,
+      "filterWidth": 313,
+      "titleTruncated": 3
+    },
+    {
+      "viewport": [
+        1024,
+        768
+      ],
+      "heroTop": 109,
+      "heroHeight": 184,
+      "firstTop": 386,
+      "firstBottom": 687,
+      "firstTitle": 538,
+      "cardsVisible": 2,
+      "cardsPartial": 4,
+      "titlesVisible": 2,
+      "filterWidth": 306,
+      "titleTruncated": 3
+    },
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "heroTop": 108,
+      "heroHeight": 184,
+      "firstTop": 385,
+      "firstBottom": 686,
+      "firstTitle": 537,
+      "cardsVisible": 0,
+      "cardsPartial": 2,
+      "titlesVisible": 0,
+      "filterWidth": 126,
+      "titleTruncated": 3
+    },
+    {
+      "viewport": [
+        768,
+        1024
+      ],
+      "heroTop": 119,
+      "heroHeight": 184,
+      "firstTop": 396,
+      "firstBottom": 697,
+      "firstTitle": 548,
+      "cardsVisible": 2,
+      "cardsPartial": 2,
+      "titlesVisible": 2,
+      "filterWidth": 88,
+      "titleTruncated": 1
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "heroTop": 185,
+      "heroHeight": 155,
+      "firstTop": 413,
+      "firstBottom": 675,
+      "firstTitle": 537,
+      "cardsVisible": 1,
+      "cardsPartial": 2,
+      "titlesVisible": 2,
+      "filterWidth": 179,
+      "titleTruncated": 2
+    },
+    {
+      "viewport": [
+        375,
+        655
+      ],
+      "heroTop": 185,
+      "heroHeight": 155,
+      "firstTop": 413,
+      "firstBottom": 675,
+      "firstTitle": 537,
+      "cardsVisible": 0,
+      "cardsPartial": 1,
+      "titlesVisible": 1,
+      "filterWidth": 164,
+      "titleTruncated": 3
+    },
+    {
+      "viewport": [
+        320,
+        568
+      ],
+      "heroTop": 185,
+      "heroHeight": 155,
+      "firstTop": 413,
+      "firstBottom": 675,
+      "firstTitle": 537,
+      "cardsVisible": 0,
+      "cardsPartial": 1,
+      "titlesVisible": 1,
+      "filterWidth": 109,
+      "titleTruncated": 3
+    }
+  ],
+  "list_visible": 3,
+  "jump": "项目\n城市河流水质遥感监测与变化分析\n3 篇\n文稿\n河流监测 · 英文主稿\n城市河流水质遥感监测与变化分析 / build/experiment.pdf\n第 1 页\n河流监测 · 中文译稿\n城市河流水质遥感监测与变化分析 / translate/translation.pdf\nPDF\nextra\n城市河流水质遥感监测与变化分析 / lab/extra.pdf\nPDF",
+  "menu_before": [
+    false,
+    "A",
+    "新标签页打开项目"
+  ],
+  "menu_after": [
+    true,
+    "BODY",
+    "已加入 · 新加入的对照实验\n查看"
+  ],
+  "light": {
+    "placeholder": "rgb(118, 126, 115)",
+    "opacity": "1",
+    "bg": "rgb(247, 247, 241)",
+    "keyHint": "rgb(118, 126, 115)",
+    "keyBg": "rgb(255, 254, 250)",
+    "smallText": "12px",
+    "smallColor": "rgb(94, 104, 95)"
+  },
+  "dark": {
+    "placeholder": "rgb(159, 174, 159)",
+    "opacity": "1",
+    "bg": "rgb(34, 44, 38)",
+    "keyHint": "rgb(159, 174, 159)",
+    "keyBg": "rgb(27, 35, 31)",
+    "smallText": "12px",
+    "smallColor": "rgb(94, 104, 95)"
+  },
+  "external_requests": 0,
+  "pair_selected": [
+    "河流监测 · 中文译稿",
+    "extra"
+  ],
+  "pair_header": [
+    "河流监测 · 英文主稿",
+    "河流监测 · 中文译稿"
+  ],
+  "pair_batch": [
+    "河流监测 · 中文译稿",
+    "extra"
+  ],
+  "subset_zip": {
+    "files": [
+      "01-河流监测 · 中文译稿.pdf",
+      "02-extra.pdf"
+    ],
+    "test": null
+  },
+  "offline_message": [
+    "连接暂时中断，请检查网络或启动器。恢复后会自动同步。",
+    147
+  ],
+  "before_update": [
+    "translation.pdf",
+    "/ 4",
+    "2",
+    "body"
+  ],
+  "refresh_s": 1.42,
+  "after_update": [
+    "translation.pdf",
+    "/ 5",
+    "2",
+    "body"
+  ],
+  "complete": true
+}

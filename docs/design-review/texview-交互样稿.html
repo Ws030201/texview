@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="color-scheme" content="light"><title>texview · 项目页交互样稿</title>
+<style>#demo{--ink:#1c3029;--pine:#155844;--paper:#fffefa;--stone:#5a665e;--edge:#e1e4db;--leaf:#e9f1eb;color:var(--ink);font-family:"Segoe UI","Microsoft YaHei",system-ui,"Noto Sans CJK SC",sans-serif;line-height:1.45;font-size:15px;container-type:inline-size;text-align:left}
+#demo *{box-sizing:border-box;letter-spacing:normal}
+#demo [hidden]{display:none!important}
+#demo :is(button,input){font:inherit;color:inherit;min-width:0}
+#demo button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 12px;border:1px solid transparent;border-radius:8px;background:none;font-size:14px;font-weight:600}
+#demo button:disabled{cursor:default;opacity:.6}
+#demo :is(button,input):focus-visible{outline:3px solid #248763;outline-offset:2px;z-index:2}
+#demo .pframe{border:1px solid #d0d9cf;border-radius:16px;overflow:hidden;background:var(--paper);box-shadow:0 12px 32px #1834240b}
+#demo .pbar{display:flex;align-items:center;background:#f7f7f1;border-bottom:1px solid var(--edge);padding:7px 20px;gap:13px}
+#demo .plogo{font:bold 22px Georgia,serif;letter-spacing:-.8px;color:#1c5a47;gap:8px;padding-left:0}
+#demo .plogo span{border-radius:7px;display:grid;place-content:center;width:30px;height:30px;background:#195541;color:#fcf8e8;font:bold italic 21px Georgia,serif;padding-right:1px}
+#demo #pcrumb{font-size:14px;display:flex;align-items:center;gap:5px;min-width:0}
+#demo #pcrumb span{color:#9aab9e}
+#demo #pback{color:var(--stone);font-weight:400;padding:0 5px}
+#demo #pcrumb b{font-weight:500;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#demo .ptag{margin-left:auto;font-size:12px;letter-spacing:.03em;color:var(--stone);white-space:nowrap}
+#demo #preset,#demo #pFold{font-weight:500;font-size:13px;padding:0 7px}
+#demo .pcontent{padding:24px 32px}
+#demo small{display:block;margin:3px 0 0;font-size:13px;color:var(--stone);font-weight:400;overflow-wrap:anywhere}
+#demo .prstrip{display:flex;align-items:center;gap:14px;background:linear-gradient(110deg,#15483b,#205e4b);color:#fcfaf0;padding:13px 18px;border-radius:11px;min-height:78px}
+#demo .prstrip div{flex:1}
+#demo .prstrip small{color:#d5e7d7;margin:0 0 3px}
+#demo .prstrip i{display:inline-block;width:25px;height:32px;border-radius:3px;border-left:4px solid #b5c8ac;background:linear-gradient(0deg,#edeee0 0 16%,#749984 17% 35%,#fffcf3 36%);transform:rotate(-6deg)}
+#demo #presume,#demo #ppack{background:#fcfaf0;color:var(--pine)}
+#demo .pindexTitle{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:18px 0 10px}
+#demo .pindexTitle.pphead{margin:0 0 16px}
+#demo h3{margin:0;font-size:24px;letter-spacing:-.035em;line-height:1.35}
+#demo h3 span{font:15px ui-monospace,monospace;color:var(--stone);padding-left:6px}
+#demo .phlist{border-top:1px solid var(--edge)}
+#demo .phrow{display:grid;grid-template-columns:30px 1fr auto 68px 18px;padding:8px 8px;min-height:64px;gap:14px;width:100%;align-items:center;text-align:left;border-radius:0;border:0;border-bottom:1px solid var(--edge);color:var(--ink);font-size:15px}
+#demo svg{stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;width:20px;height:20px;flex:none;color:#326452}
+#demo .phrow .ptitle{min-width:0}
+#demo .phrow .ptitle>span{display:block;font-weight:600;line-height:1.4}
+#demo .phrow small{font-size:12px}
+#demo .phrow .ptime{text-align:right;font-size:13px;color:var(--stone);font-weight:400}
+#demo .pstate{padding:4px 9px;border-radius:6px;background:#e5f0e8;color:#185441;white-space:nowrap;font-size:12px;font-weight:500}
+#demo .pstate.warn{background:#fcf0d4;color:#824208}
+#demo .pb{border-color:#ced8d0;background:#fffefa;color:var(--pine);white-space:nowrap}
+#demo .psearch{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--edge);padding-bottom:14px}
+#demo .psearch label{display:flex;align-items:center;gap:8px;background:#f7f7f1;border:1px solid #d9ded4;border-radius:8px;padding:0 10px;flex:1}
+#demo .psearch svg{color:var(--stone);width:18px}
+#demo #pinput{border:0;background:transparent;min-height:42px;color:var(--ink);flex:1;font-size:15px}
+#demo #pinput::placeholder{color:#5a665e;opacity:1}
+#demo .psearch label:focus-within{outline:2px solid #217455;outline-offset:2px}
+#demo #pinput:focus-visible{outline:none}
+#demo #pcount{font-size:13px;color:var(--stone);white-space:nowrap}
+#demo .pd{display:grid;grid-template-columns:44px 1fr auto auto;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--edge);margin:0}
+#demo .pd:has(:checked){background:#edf4ed;box-shadow:10px 0 #edf4ed,-10px 0 #edf4ed}
+#demo .pd label{display:grid;place-content:center;height:44px;width:44px;cursor:pointer}
+#demo .pd input{width:18px;height:18px;margin:0;cursor:pointer;accent-color:var(--pine)}
+#demo .pd h4{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 4px;font-size:16px;align-items:center;letter-spacing:0}
+#demo .pd p{font-size:13px;margin:0;color:var(--stone);overflow-wrap:anywhere}
+#demo .pd p.pwarn{color:#85480d;font-size:12px;margin-top:2px}
+#demo .pd button.pread,#demo #pok{background:var(--pine);color:white}
+#demo .pd button{min-height:44px;min-width:44px}
+#demo #pchosen{background:#193f34;padding:10px 12px 10px 20px;color:white;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:14px;border-radius:10px}
+#demo #pchosen>div{display:flex;align-items:center;gap:8px}
+#demo #pselection{font-size:14px}
+#demo #punselect{font-weight:400;font-size:13px;color:#e3eee6}
+#demo #pcompare{border:1px solid #fffeff75}
+#demo #phelp{margin:14px 0 0;font-size:13px;color:var(--stone)}
+#demo #pempty{padding:36px 0;text-align:center}
+#demo #pdialog{padding:0;color:var(--ink);background:var(--paper);width:min(490px,calc(100% - 24px));border:0;border-radius:16px;box-shadow:0 24px 80px #09231c38;overflow:auto;max-height:92dvh;margin:auto}
+#demo #pdialog::backdrop{background:#132a24a1}
+#demo .pdialogBody{padding:20px 24px}
+#demo .pdialogTop{display:flex;justify-content:space-between;align-items:center;color:var(--pine);font-size:13px;font-weight:650}
+#demo #pclose{font-size:24px;font-weight:400;min-width:42px}
+#demo #pdetail{margin:16px 0}
+#demo #pdetail p{margin:0 0 10px;border:1px solid var(--edge);border-radius:8px;padding:12px 14px;background:#f7f7f1;font-size:15px}
+#demo #pdetail p.pwarn{background:#fcf0d4;color:#76400f;font-size:14px;border:0}
+#demo .pfoot{border-top:1px solid var(--edge);padding-top:12px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+#demo .pfoot small{flex:1;font-size:12px}
+@media(hover:hover){#demo button:hover:not(:disabled){box-shadow:inset 0 0 0 100px #8199861e;color:inherit}#demo .pd button.pread:hover,#demo #pok:hover{background:#103f34;color:white}#demo #ppack:hover,#demo #presume:hover{color:var(--pine)}}
+@container(max-width:670px){
+#demo .pcontent{padding:14px}
+#demo .pbar{gap:5px;padding:4px 10px}
+#demo .plogo{font-size:0;padding-right:0;gap:0}
+#demo #pcrumb{gap:3px}
+#demo .ptag{font-size:11px}
+#demo button{padding:0 10px;min-height:44px;font-size:13px}
+#demo .prstrip{padding:11px 12px;gap:8px}
+#demo .prstrip i{display:none}
+#demo .prstrip strong{font-size:14px}
+#demo .prstrip small{font-size:12px}
+#demo h3{font-size:20px}
+#demo .pindexTitle.pphead{margin:0 0 12px}
+#demo .pphead small{font-size:12px}
+#demo .phrow{padding:9px 0;grid-template-columns:22px 1fr auto;gap:8px;font-size:14px}
+#demo .phrow svg:last-child,#demo .ptime{display:none}
+#demo .psearch{gap:8px;padding-bottom:10px}
+#demo #pinput{font-size:16px}
+#demo .pd{padding:12px 0;grid-template-columns:44px 1fr 1fr;gap:8px 3px}
+#demo .pd>div{grid-column:2/4}
+#demo .pd h4{font-size:15px;gap:6px}
+#demo .pd button.pread{grid-column:2}
+#demo .pd button.pb{margin-left:6px}
+#demo #pchosen{padding:8px 12px;gap:3px}
+#demo #pchosen>div{justify-content:space-between;width:100%}
+#demo #pchosen>div:nth-child(2) button{flex:1}
+#demo .pdialogBody{padding:14px}
+}
+@container(max-width:440px){
+#demo .psearch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px}
+#demo #pcount{grid-area:2/1/3/3;font-size:12px}
+#demo .pd p{font-size:12px}
+#demo .pd button{font-size:12px;padding:0 6px}
+#demo .pstate{padding:3px 6px}
+#demo #pcrumb{font-size:13px}
+}
+@container(max-width:345px){
+#demo .ptag{display:none}
+#demo #preset{margin-left:auto}
+#demo .pcontent{padding:10px}
+#demo .pd h4{font-size:14px}
+#demo .pd button{font-size:12px}
+#demo #pall{font-size:12px;padding:0 6px}
+#demo .pphead small{font-size:11px}
+#demo .psearch label{padding:0 6px;gap:3px}
+#demo .psearch svg{display:none}
+#demo .phrow{grid-template-columns:1fr auto}
+#demo .phrow svg{display:none}
+}
+#demo .phfilter{display:flex;gap:10px;align-items:center;margin-bottom:14px}
+#demo #phquery,#demo #presetQuery{min-width:0;font-size:15px;min-height:44px;font-family:inherit;background:#f7f7f1;color:var(--ink);border:1px solid #d9ded4;border-radius:8px;padding:0 10px}
+#demo #phquery{flex:1;font-size:16px}
+#demo #phquery::placeholder{color:var(--stone);opacity:1}
+#demo #presetQuery{cursor:pointer;color:#234a39}
+#demo .pcat{display:flex;align-items:center;gap:18px;border-bottom:1px solid var(--edge);margin-bottom:12px}
+#demo .pcat button{color:var(--stone);padding:0 6px;font-weight:500}
+#demo .pcat strong{font-size:14px;align-self:stretch;display:flex;align-items:center;border-bottom:2px solid var(--pine);color:var(--pine);padding:0 4px}
+#demo .pindexTitle.pphead{margin-bottom:4px}
+#demo .pd:not(:only-child) button.pread{background:#e7f2eb;color:#164b3b}
+#demo .pd:not(:only-child) button.pread:hover{color:white;background:#155844}
+#demo .pd:has(:checked) button.pread{background:#155844;color:white}
+#demo .pd:not([hidden]):only-child button.pread{color:white}
+#demo #presetQuery:focus-visible{outline:2px solid #217455;outline-offset:2px}
+@container(max-width:670px){#demo #presetQuery{font-size:14px;padding:0 6px}#demo .pindexTitle.pphead h3{font-size:18px}#demo .pcat{gap:8px;margin-bottom:9px;justify-content:space-between}#demo .pcat button{padding:0 5px}#demo .pindexTitle.pphead{margin-bottom:0}#demo #pcrumb button{min-width:48px}}
+@container(max-width:345px){#demo .pcat{gap:2px}#demo .pcat strong{font-size:13px}}
+#demo #pall{flex:none}
+#demo .pphead h3{text-wrap:balance}
+#demo .pd .pread,#demo .pd button.pb{font-weight:650}
+#demo .pcontent:has(#pr0[hidden],#pr1[hidden],#pr2[hidden]) .pd button.pread{background:#155844;color:white}
+@container(max-width:440px){#demo .pd button{font-size:13px}#demo .pphead h3{font-size:18px}#demo #phelp{line-height:1.7}}
+body{margin:0;background:#f1f1ea;padding:clamp(10px,3.5vh,30px) clamp(10px,5vw,64px);font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif;color:#20372e}
+#demo,.play,footer{max-width:1080px;margin:0 auto}
+.play{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:20px}
+.play button{font:500 14px system-ui,"Microsoft YaHei",sans-serif;background:#fcfbf6;border-radius:8px;border:1px solid #cad5cb;color:#205442;padding:9px 12px;cursor:pointer}
+.play span{font-weight:600;font-size:14px;margin-right:10px}
+.play button:hover{background:#e1ede5}
+footer{margin-top:18px;font-size:13px;color:#5a665e}
+@media (max-width:600px) or (max-height:460px){body{padding:0;background:#fffefa}body #demo .pframe{border-radius:0;border:0;box-shadow:none}.play,footer{padding:0 12px 8px}.play span{width:100%}}
+</style></head><body><section id="demo" aria-label="交互样稿">
+  <div class="pframe">
+    <header class="pbar">
+      <button class="plogo" id="phome" aria-label="回到示例项目库"><span>Tv</span>texview</button>
+      <div id="pcrumb"><button id="pback">项目库</button><span> / </span><b>河流监测</b></div>
+      <span class="ptag">离线样稿</span>
+      <button id="preset">重置</button>
+    </header>
+    <div id="ph" class="pcontent" hidden>
+      <div class="prstrip" id="pResume">
+        <i aria-hidden="true"></i>
+        <div><small>上次读到第 2 页，共 4 页</small><strong>河流监测 · 中文译稿</strong></div>
+        <button id="presume">继续阅读&nbsp; →</button>
+      </div>
+      <div class="pindexTitle"><h3>项目库 <span id="phcount">8</span></h3><button id="pFold" aria-expanded="true" aria-controls="pResume">收起续读</button></div>
+      <div class="phfilter"><input id="phquery" type="search" maxlength="70" autocomplete="off" placeholder="搜索项目名" aria-label="搜索示例项目"><button id="phreset" class="pb" hidden>全部项目</button></div>
+      <div class="phlist" id="phlist"></div>
+    </div>
+    <div id="pp" class="pcontent">
+      <div class="pindexTitle pphead">
+        <h3>城市河流水质遥感监测与变化分析</h3>
+        <button id="pall" class="pb">打包整个项目</button>
+      </div>
+      <nav class="pcat" aria-label="项目资料">
+        <strong>文稿 3</strong><button id="pfig">插图 4</button><button id="ptab">表格 1</button><button id="pothers">更多 ▾</button>
+      </nav>
+      <div class="psearch">
+        <label for="pinput"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input id="pinput" type="search" autocomplete="off" placeholder="搜稿名或文件名" aria-label="筛选示例文稿" maxlength="70"></label>
+        <span id="pcount" aria-live="polite"></span>
+        <select id="presetQuery" aria-label="选择示例文稿"><option value="">全部文稿</option><option value="0">英文主稿</option><option value="1">中文译稿</option><option value="2">附录</option></select>
+      </div>
+      <div id="plist"></div>
+      <div id="pempty" hidden>没找到这篇文稿。<button id="pclearq" class="pb">清除筛选</button></div>
+      <div id="pchosen" hidden>
+        <div><strong id="pselection" aria-live="polite"></strong><button id="punselect">清空</button></div>
+        <div><button id="pcompare">对照已选</button><button id="ppack">打包已选</button></div>
+      </div>
+      <p id="phelp">勾选两篇即可对照。更改搜索词会保留已选文稿。</p>
+    </div>
+  </div>
+  <dialog id="pdialog" aria-labelledby="pdialogTitle">
+    <div class="pdialogBody">
+      <div class="pdialogTop"><span id="pscope"></span><button id="pclose" aria-label="关闭">×</button></div>
+      <h3 id="pdialogTitle"></h3>
+      <div id="pdetail"></div>
+      <div class="pfoot">
+        <small>仅演示操作范围，不连接网站，不下载文件。</small>
+        <button id="pok">知道了</button>
+      </div>
+    </div>
+  </dialog>
+</section>
+<div class="play"><span>试试这些场景</span><button data-proto="home">紧凑首页</button><button data-proto="project">项目内找稿</button><button data-proto="filter">只看译稿</button><button data-proto="select">跨搜索勾选</button><button data-proto="empty">没有结果</button><button data-proto="pack">看整包清单</button></div><footer>前端验收 · 离线交互样稿。示例仅演示找稿、勾选和确认文件范围。不会连接服务、下载或修改论文。</footer><script>(()=>{
+ const g=id=>document.getElementById(id), q=(s,n=g("demo"))=>n.querySelector(s);
+ const projects=[
+   ["城市河流水质遥感监测与变化分析","3 篇文稿 · 4 张插图","1 篇待编译","刚刚"],
+   ["多传感器联合建模及实验记录","2 篇文稿 · 8 张插图","可阅读","8 分钟"],
+   ["森林碳通量观测方法比较","1 篇文稿 · 3 张插图","可阅读","23 分钟"],
+   ["城市热环境 · 期刊返修与附录","4 篇文稿 · 7 张插图","可阅读","1 小时"],
+   ["野外样本站点与水汽反演","2 篇文稿 · 6 张插图","可阅读","今天"],
+   ["Satellite Image Restoration under Low-Visibility Conditions — Supplementary Notes","1 篇文稿","可阅读","昨天"],
+   ["低采样率条件下城市地表温度估计与跨季节迁移 · Revision 2","1 篇文稿","可阅读","周一"],
+   ["Ground Observations and Robustness Tests","1 篇文稿 · 5 张插图","可阅读","上周"]
+ ];
+ const papers=[
+   {name:"英文主稿",path:"build/experiment.pdf",pages:3,age:"11:27",warn:"源稿 11:31 修改，当前 PDF 生成于 11:27",n:3},
+   {name:"中文译稿",path:"translate/translation.pdf",pages:4,age:"11:12",n:0},
+   {name:"附录",path:"lab/extra.pdf",pages:2,age:"昨天",n:0}];
+ let picked=new Set(), visible=[];
+ const text=(tag,str,cls="")=>{const n=document.createElement(tag);n.textContent=str;n.className=cls;return n};
+ function close(){g("pdialog").close()}
+ function open(scope,title,ids=[],note="",all=false){
+   g("pscope").textContent=scope;
+   g("pdialogTitle").textContent=title;
+   const body=g("pdetail");body.replaceChildren();
+   if(note)body.append(text("p",note,"pwarn"));
+   ids.forEach((i,k)=>{
+     const d=papers[i],row=text("p",""),name=(scope==="对照已选"?(k?"B · ":"A · "):"")+d.name;
+     row.append(text("strong",name+(d.warn?" · 待重新编译":"")));
+     row.append(text("small",d.path+" · "+d.pages+" 页"));
+     if(d.warn)row.append(text("small",d.warn));
+     body.append(row)
+   });
+   if(all){
+     const files=text("p","另含 4 张插图及 2 份索引");
+     files.append(text("small","signal.pdf、means.png、observations.pdf、mean.png"));
+     files.append(text("small","captions.json、图表目录.txt"));
+     body.append(files);
+   }
+   if(!g("pdialog").open)g("pdialog").showModal();
+ }
+ function project(on){
+   g("ph").hidden=on;g("pp").hidden=!on;g("pcrumb").hidden=!on;
+   if(!on)reset(false)
+ }
+ function reset(on=true){
+   g("pinput").value="";g("presetQuery").value="";g("phquery").value="";findProject();
+   picked.clear();
+   g("pResume").hidden=false;g("pFold").setAttribute("aria-expanded","true");g("pFold").textContent="收起续读";
+   if(on)project(true);update()
+ }
+ function update(){
+   const v=g("pinput").value.trim().toLowerCase();
+   visible=[];
+   papers.forEach((d,i)=>{
+     const el=g("pr"+i);
+     el.hidden=(!!v&&!(d.name+" "+d.path).toLowerCase().includes(v))||(g("presetQuery").value!==""&&g("presetQuery").value!==String(i));
+     if(!el.hidden)visible.push(i);
+     q("input",el).checked=picked.has(i)
+   });
+   const hidden=[...picked].filter(i=>!visible.includes(i)).length, n=picked.size;
+   g("pcount").textContent="找到 "+visible.length+" / 3 篇";
+   g("pempty").hidden=!!visible.length;
+
+   g("pselection").textContent="已选 "+n+" 篇"+(hidden?" · "+hidden+" 篇不在结果中":"");
+   g("pchosen").hidden=!n;
+   g("pcompare").hidden=n!==2;
+   g("ppack").textContent="打包已选 "+n+" 篇";
+   g("phelp").textContent=(n===2?"对照顺序为 "+[...picked].map(i=>papers[i].name).join(" → ")+"。":n>2?"对照时请只选择两篇。":"勾选两篇即可对照。")+"更改搜索词会保留已选文稿。"
+ }
+ function findProject(){
+   const v=g("phquery").value.trim().toLowerCase();
+   let n=0;
+   [...g("phlist").children].forEach((row,i)=>{row.hidden=!projects[i][0].toLowerCase().includes(v);if(!row.hidden)n++});
+   g("phcount").textContent=n||"无结果";g("phreset").hidden=!v;
+ }
+ g("phquery").oninput=findProject;
+ g("phreset").onclick=()=>{g("phquery").value="";findProject();g("phquery").focus()};
+ const folder='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/><path d="M2 10h20"/></svg>';
+ projects.forEach(([name,size,state,time],i)=>{
+   let row=text("button","","phrow");
+   row.innerHTML=folder+'<span class="ptitle"><span></span><small></small></span><span class="pstate"></span><span class="ptime"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+   q(".ptitle>span",row).textContent=name;q("small",row).textContent=size;
+   q(".pstate",row).textContent=state;if(i===0)q(".pstate",row).classList.add("warn");
+   q(".ptime",row).textContent=time;
+   row.onclick=()=>i?open("项目库示例",name,[],size+"。当前样稿可进入「河流监测」试用搜索和打包。"):project(true);
+   g("phlist").append(row)
+ });
+ papers.forEach((d,i)=>{
+   const row=text("div","","pd");row.id="pr"+i;
+   row.innerHTML='<label><input type="checkbox"></label><div><h4></h4><p></p></div><button class="pread"></button><button class="pb">下载此 PDF</button>';
+   let cb=q("input",row);
+   cb.setAttribute("aria-label","勾选"+d.name);
+   cb.onchange=()=>{if(cb.checked)picked.add(i);else picked.delete(i);update()};
+   q("h4",row).append(d.name,text("span",d.warn?"待重新编译":"可阅读","pstate"+(d.warn?" warn":"")));
+   q("p",row).textContent=d.path+" · "+d.pages+" 页"+(d.warn?"":" · "+d.age+" 更新");
+   if(d.warn)q("div",row).append(text("p",d.warn,"pwarn"));
+   const read=q(".pread",row),download=q(".pb",row);
+   read.textContent=d.warn?"查看现有 PDF":"阅读"+d.name;
+   read.setAttribute("aria-label",read.textContent+(d.warn?" · "+d.name:""));
+   read.onclick=()=>open("单篇阅读","将打开"+d.name,[i]);
+   download.setAttribute("aria-label","下载此 PDF · "+d.name);
+   download.onclick=()=>open("单篇下载","只有这份 PDF",[i]);
+   g("plist").append(row)
+ });
+ g("pinput").oninput=update;
+ g("pclearq").onclick=()=>{g("presetQuery").value="";g("pinput").value="";update();g("pinput").focus()};
+ g("presetQuery").onchange=update;
+ const content=(title,rows)=>{
+   open("河流监测 · 资料入口",title);
+   rows.forEach(([label,note])=>{let p=text("p",label);p.append(text("small",note));g("pdetail").append(p)})
+ };
+ g("pfig").onclick=()=>content("项目插图",[
+   ["图 1 · Running estimates","英文主稿 · assets/signal.pdf"],["图 2 · Trial means","英文主稿 · assets/means.png"],
+   ["图 3 · Observations","英文主稿 · assets/observations.pdf"],["独立插图 · mean.png","项目资料 · lab/mean.png"]]);
+ g("ptab").onclick=()=>content("项目表格",[["表 1 · 试验数据","英文主稿 · paper.tex"]]);
+ g("pothers").onclick=()=>content("笔记与数据",[["笔记 · review.md","复核说明 · 核对摘要、图 1 和附录第 2 页。"],["数据 · run.csv","method / precision / interval · 2 行数据"]]);
+ g("punselect").onclick=()=>{picked.clear();update();g("pinput").focus()};
+ g("phome").onclick=g("pback").onclick=()=>project(false);
+ g("preset").onclick=()=>reset(true);
+ g("presume").onclick=()=>open("继续阅读","中文译稿 · 第 2 页",[1]);
+ g("pFold").onclick=()=>{
+   const hidden=g("pResume").hidden=!g("pResume").hidden;
+   g("pFold").setAttribute("aria-expanded",String(!hidden));g("pFold").textContent=hidden?"展开续读":"收起续读"
+ };
+ const info=ids=>{
+   const outside=ids.filter(i=>!visible.includes(i));
+   return outside.length?outside.map(i=>papers[i].name).join("、")+"不在当前结果中，已列入下方清单。":""
+ };
+ g("pall").onclick=()=>open("打包整个项目","3 篇文稿 · 共 9 项",[0,1,2],info([0,1,2])||"包括所有文稿和插图，不含笔记与数据。",true);
+ g("pcompare").onclick=()=>{if(picked.size===2)open("对照已选","将并排打开这两篇",[...picked],info([...picked]))};
+ g("ppack").onclick=()=>open("打包已选","只含已选的 "+picked.size+" 份 PDF",[...picked],info([...picked]));
+ g("pok").onclick=g("pclose").onclick=close;
+ reset();
+ document.querySelectorAll("[data-proto]").forEach(btn=>btn.onclick=()=>{
+   reset();
+   switch(btn.dataset.proto){
+     case "home":project(false);break;
+     case "filter":g("pinput").value="中文译稿";break;
+     case "select":picked.add(1);picked.add(2);g("pinput").value="附录";break;
+     case "empty":g("pinput").value="旧草稿";break;
+     case "pack":g("pinput").value="中文译稿";update();g("pall").click();break;
+   }
+   update()
+ })
+})();
+</script></body></html>
