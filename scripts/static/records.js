@@ -1,3 +1,4 @@
+import {T} from "./language.js";
 import {toast} from "./common.js";
 
 // Only review metadata crosses this boundary. Keys use the server's stable,
@@ -46,7 +47,7 @@ export function mergeReviews(before,next,current=empty()){
 function temporary(){
   if(warned)return;
   warned=true;
-  toast("浏览器存储不可用，审阅记录仅在本次打开期间保留。",null,null,11000);
+  toast(T("浏览器存储不可用，审阅记录仅在本次打开期间保留。"),null,null,11000);
 }
 function database(){
   if(!pending)pending=new Promise((resolve,reject)=>{

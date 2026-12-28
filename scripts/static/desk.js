@@ -1,3 +1,4 @@
+import {T,english,toggleLanguage} from "./language.js";
 import {$, el, store, label, button, clamp, icon, api, qs} from "./common.js";
 import {matchesTerms,paperOptions,paperPath} from "./shelf-state.js";
 import {copyText} from "./feedback.js";
@@ -47,12 +48,12 @@ export function desktop(app,current){
   function copyPage(){
     if(!app.caps.library||app.mode!=="pdf"||!app.reader.file)return;
     const anchor=app.reader.current();
-    copyText(app,location.origin+paperPath(app.project,anchor),"已复制第 "+anchor.page+" 页链接，打开时仍需访问权限");
+    copyText(app,location.origin+paperPath(app.project,anchor),T("已复制第 ")+anchor.page+T(" 页链接，打开时仍需访问权限"));
   }
   $("pageLink").onclick=copyPage;
   function commands(onlyPapers=false){
     const field=el("input"),list=el("div","command-list");
-    field.type="search";field.placeholder=onlyPapers?"筛选本项目的文稿…":"搜索文稿、项目或操作…";
+    field.type="search";field.placeholder=onlyPapers?T("筛选本项目的文稿…"):T("搜索文稿、项目或操作…");
     field.setAttribute("aria-label",field.placeholder);
     field.autocomplete="off";
     const actions=[];
@@ -61,37 +62,38 @@ export function desktop(app,current){
     };
     function pane(name){app.openDrawer();app.showTab(name)}
     if(current().file&&!current().node.hidden){
-      if(!$("pageLink").hidden)add("复制本页链接",copyPage,"link");
-      add("全文搜索",()=>$("find").click(),"search","Ctrl F");
-      add(focused()?"退出专注":"专注阅读",()=>concentrate(!focused()),"expand","F");
-      add("章节、缩略图与书签",()=>pane("thumbs"),"book");
-      add("切换本页书签",app.navigation.bookmark,"bookmark","B");
-      add("下一处变化",()=>app.review.step(1),"down","J");
-      add("上一处变化",()=>app.review.step(-1),"up","K");
-      if(!$("download").hidden)add("下载当前 PDF",()=>$("download").click(),"download");
+      if(!$("pageLink").hidden)add(T("复制本页链接"),copyPage,"link");
+      add(T("全文搜索"),()=>$("find").click(),"search","Ctrl F");
+      add(focused()?T("退出专注"):T("专注阅读"),()=>concentrate(!focused()),"expand","F");
+      add(T("章节、缩略图与书签"),()=>pane("thumbs"),"book");
+      add(T("切换本页书签"),app.navigation.bookmark,"bookmark","B");
+      add(T("下一处变化"),()=>app.review.step(1),"down","J");
+      add(T("上一处变化"),()=>app.review.step(-1),"up","K");
+      if(!$("download").hidden)add(T("下载当前 PDF"),()=>$("download").click(),"download");
       if(app.mode==="pdf"){
-        add(root.dataset.tint==="warm"?"恢复 PDF 原色":"暖色阅读",()=>{
+        add(root.dataset.tint==="warm"?T("恢复 PDF 原色"):T("暖色阅读"),()=>{
           root.dataset.tint=root.dataset.tint==="warm"?"normal":"warm";
           store("tint",root.dataset.tint);
         },"sun");
       }
     }
-    if(!$("galleryButton").hidden)add("查看论文图表",app.figures.start,"picture");
-    if(!$("pair").hidden)add("手机扫码阅读",()=>$("pair").click(),"qr");
-    add("变化页与历史版本",()=>pane("history"),"review");
-    if(app.caps.source)add("构建与诊断",()=>{$("diagnostics").click();app.closeDrawer()},"terminal");
-    if(app.caps.source&&app.main)add("查看主稿源码",()=>$("source").click(),"code");
-    add("切换亮暗主题",()=>$("theme").click(),"moon");
-    add("会话与权限",()=>$("account").click(),"user");
-    if(app.caps.manage)add("管理项目",()=>$("manage").click(),"folder");
+    if(!$("galleryButton").hidden)add(T("查看论文图表"),app.figures.start,"picture");
+    if(!$("pair").hidden)add(T("手机扫码阅读"),()=>$("pair").click(),"qr");
+    add(T("变化页与历史版本"),()=>pane("history"),"review");
+    if(app.caps.source)add(T("构建与诊断"),()=>{$("diagnostics").click();app.closeDrawer()},"terminal");
+    if(app.caps.source&&app.main)add(T("查看主稿源码"),()=>$("source").click(),"code");
+    add(english?"切换为中文":"Switch to English",toggleLanguage,"text");
+    add(T("切换亮暗主题"),()=>$("theme").click(),"moon");
+    add(T("会话与权限"),()=>$("account").click(),"user");
+    if(app.caps.manage)add(T("管理项目"),()=>$("manage").click(),"folder");
     if(app.caps.library&&app.data.groupId){
-      add("返回所属项目",()=>$("libraryHome").click(),"folder","",true);
-      if(!onlyPapers)add("切换项目内的文稿",()=>commands(true),"book");
+      add(T("返回所属项目"),()=>$("libraryHome").click(),"folder","",true);
+      if(!onlyPapers)add(T("切换项目内的文稿"),()=>commands(true),"book");
     }else for(const name of app.projects)if(name!==app.project)
-      add("项目 · "+name,()=>app.selectProject(name),"folder");
+      add(T("项目 · ")+name,()=>app.selectProject(name),"folder");
     if(!app.caps.library)for(const m of app.data.mains||[])add(m.path,()=>app.open(m,m.pdf),"code");
     if(!app.caps.library)for(const f of app.data.pdfs||[])add(f.path,()=>app.open(null,f.path),"pdf");
-    for(const f of [...app.data.sources||[],...app.data.docs||[]])add("源码 · "+f.path,()=>app.tools.source(f.path),"text");
+    for(const f of [...app.data.sources||[],...app.data.docs||[]])add(T("源码 · ")+f.path,()=>app.tools.source(f.path),"text");
     let results=[],index=0;
     function execute(a){
       if(!a)return;
@@ -112,7 +114,7 @@ export function desktop(app,current){
         if(a.key)b.append(el("kbd","",a.key));
         list.append(b);
       }
-      if(!results.length)list.append(el("p","hint","未找到匹配的文稿或操作。"));
+      if(!results.length)list.append(el("p","hint",T("未找到匹配的文稿或操作。")));
       show(Math.max(0,results.indexOf(selected)));
     };
     field.oninput=()=>redraw();
@@ -121,26 +123,26 @@ export function desktop(app,current){
       if(e.key==="Enter"){e.preventDefault();execute(results[index])}
       if(["ArrowUp","ArrowDown"].includes(e.key)){e.preventDefault();show(index+(e.key==="ArrowDown"?1:-1))}
     };
-    app.modal(onlyPapers?"项目文稿":"快速操作",field,list);redraw();field.focus();
+    app.modal(onlyPapers?T("项目文稿"):T("快速操作"),field,list);redraw();field.focus();
     const group=app.data.groupId,id=app.project;
     if(!app.caps.library||!group)return;
     api("/api/project?"+qs({id:group})).then(data=>{
       if(!field.isConnected||!$("modal").open||app.project!==id)return;
       for(const item of paperOptions(data.items.filter(d=>d.pdf))){
         if(item.id===id)continue;
-        add("打开 · "+item.title,()=>location.assign(paperPath(item.id)),"book","",true);
-        if(app.reader.file)add("对照 · "+item.title,()=>{
+        add(T("打开 · ")+item.title,()=>location.assign(paperPath(item.id)),"book","",true);
+        if(app.reader.file)add(T("对照 · ")+item.title,()=>{
           location.assign("/#"+qs({project:group,compare:id+","+item.id}));
         },"columns","",true);
       }
       if(onlyPapers){
         $("modalTitle").textContent=data.project.name;
         if(!data.items.some(d=>d.id!==id&&d.pdf))
-          list.after(el("p","hint","当前项目只有这一份可阅读的 PDF。"));
+          list.after(el("p","hint",T("当前项目只有这一份可阅读的 PDF。")));
       }
       redraw(true);
     }).catch(()=>{
-      if(field.isConnected)list.after(el("p","hint","项目文稿暂时无法读取，请稍后重试。"));
+      if(field.isConnected)list.after(el("p","hint",T("项目文稿暂时无法读取，请稍后重试。")));
     });
   }
   app.commands=commands;$("more").onclick=()=>commands();

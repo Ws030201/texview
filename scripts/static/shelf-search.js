@@ -1,3 +1,4 @@
+import {T} from "./language.js";
 import {$,button,el,icon} from "./common.js";
 import {matchesTerms,pageFor,paperPath,recent,updated} from "./shelf-state.js";
 
@@ -51,23 +52,23 @@ export function quickOpen(context){
     const papers=[],folders=[];
     const ranks=new Map(recentIDs.map((id,i)=>[id,i]));
     for(const g of candidates){
-      if(matchesTerms(q,g.name))folders.push({key:"g"+g.id,name:g.name,note:g.archived?"已归档":null,
-        hint:g.documents+" 篇",glyph:"folder",href:projectURL(g),score:g.id===active?1:0});
+      if(matchesTerms(q,g.name))folders.push({key:"g"+g.id,name:g.name,note:g.archived?T("已归档"):null,
+        hint:g.documents+T(" 篇"),glyph:"folder",href:projectURL(g),score:g.id===active?1:0});
       for(const doc of g.papers){
         if(!doc.pdf||!matchesTerms(q,doc.name,doc.prefix+doc.file,doc.prefix+doc.pdf,g.name))continue;
-        const page=pageFor(doc),hint=updated(doc)?"有新版":page?"第 "+page+" 页":"PDF";
-        papers.push({key:"p"+doc.id,name:doc.name,note:(g.archived?"已归档 · ":"")+g.name+" / "+doc.prefix+doc.pdf,
+        const page=pageFor(doc),hint=doc.status==="stale"?T("待重新编译"):updated(doc)?T("有新版"):page?T("第 ")+page+T(" 页"):"PDF";
+        papers.push({key:"p"+doc.id,name:doc.name,note:(g.archived?T("已归档 · "):"")+g.name+" / "+doc.prefix+doc.pdf,
           hint,glyph:"book",paper:true,href:paperPath(doc.id),score:(active===g.id?100:0)+(ranks.has(doc.id)?40-ranks.get(doc.id):0)});
       }
     }
     const rank=(a,b)=>b.score-a.score;
     const shortcuts=actions.filter(a=>matchesTerms(q,a.name)).map(a=>({...a,key:"a"+a.name}));
-    const showProjects=()=>group("项目",folders.sort(rank),q?20:4);
-    const showPapers=()=>group("文稿",papers.sort(rank),q?30:5);
+    const showProjects=()=>group(T("项目"),folders.sort(rank),q?20:4);
+    const showPapers=()=>group(T("文稿"),papers.sort(rank),q?30:5);
     if(q&&folders.length){showProjects();showPapers()}else{showPapers();showProjects()}
-    if(q&&assets)group("当前项目的图表与资料",assets(q),20);
-    group("快捷操作",shortcuts,10);
-    if(!rows.length)frag.append(el("p","jumpEmpty","没有匹配的内容，试试项目名或文件名。"));
+    if(q&&assets)group(T("当前项目的图表与资料"),assets(q),20);
+    group(T("快捷操作"),shortcuts,10);
+    if(!rows.length)frag.append(el("p","jumpEmpty",T("没有匹配的内容，试试项目名或文件名。")));
     list.append(frag);
     select(Math.max(0,rows.findIndex(n=>n.dataset.key===last)));
     if(!index)list.scrollTop=0;

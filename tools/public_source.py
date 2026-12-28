@@ -11,9 +11,13 @@ from tools import library_launcher
 # to pick up arbitrary local manuscripts, settings or personalized launchers.
 FILES = {
     "": """
-        .gitattributes .gitignore README.md SKILL.md agents/openai.yaml scripts/texview.py
+        .gitattributes .gitignore README.md README.zh-CN.md SECURITY.md CONTRIBUTING.md CHANGELOG.md SKILL.md agents/openai.yaml scripts/texview.py scripts/demo.py
+        references/library.md references/preview.md references/results.md
         texview.service.example texview-library.service.example examples/minimal/main.tex examples/minimal/observations.tex
         examples/chinese/main.tex
+    """,
+    "skills/texview-paper-check": """
+        SKILL.md README.md agents/openai.yaml references/cases.md scripts/check_paper.py examples/trial.tex
     """,
     "client": """
         README.md texview-example.cmd texview-library.cmd texview-papers.cmd texview-papers.ps1
@@ -21,6 +25,9 @@ FILES = {
         texview.ps1 texview.sh
     """,
     "docs": """
+        agents.md quickstart.md interaction-checks.md distribution.md marketplace.md
+        demo-library.png demo-project.png demo-project-mobile.png demo-compare.png
+        demo-reader.png demo-reader-mobile.png demo-login.png demo-add.png download-review.png
         changes.png chinese.png column-mobile.png diagnostics.png diff.png figure-mobile.png
         gallery-mobile.png gallery.png library-add.png library-dark.png library-grid.png
         library-mobile.png library.png login-dark.png login-mobile.png login-ssh.png login-token.png
@@ -31,17 +38,17 @@ FILES = {
     """,
     "scripts/static": """
         app.js common.js compare.js compat.mjs delta.js desk.js diagnostics.js diff.js feedback.js
-        figures.css figures.js index.html library.css library.html library.js project.css project.js login.html mark.svg
+        figures.css figures.js index.html language.js library.css library.html library.js project.css project.js login.html mark.svg
         parallel.js parallel.css shelf-state.js shelf-search.js
         navigation.js paper-layout.js reader.js reading.css reading.js records.js review.js start.js
         style.css text-search.js vendor/pdfjs/SHA256SUMS workbench.js worker.mjs
     """,
     "tests": """
         support.py test_build.py test_collections.py test_core.py test_external.py test_installer.py test_library.py
-        test_login.py test_management.py test_preview.py test_project_session.py test_site.py test_tracking.py
+        test_login.py test_management.py test_preflight.py test_preview.py test_project_session.py test_site.py test_tracking.py
     """,
     "tools": """
-        check_browser.py check_launcher.ps1 check_library.py check_library_ssh.py check_live.py
+        check_browser.py check_demo.py check_product.py check_launcher.ps1 check_library.py check_library_ssh.py check_live.py
         check_login.py check_preview.py check_ui.mjs configure_site.py connect.html install.py library_launcher.py
         library_windows.ps1 package.py public_source.py
     """,
@@ -78,18 +85,35 @@ def check_data(rel, data, root):
         raise ValueError("通用启动器含预填信息或版本不一致，请执行 python3 -B tools/library_launcher.py")
 
 
+CHECKER = "skills/texview-paper-check"
+
+
+def skill_files(root, paper_check=False):
+    """Map the reviewed repository inputs to their paths inside a skill."""
+    if paper_check:
+        return {Path(CHECKER)/name:Path(name) for name in FILES[CHECKER].split()}
+    selected={p:p for p in names(root)
+              if p.as_posix()=="SKILL.md" or p.parts[0] in {"agents","references","scripts"}}
+    selected[Path(CHECKER)/"scripts/check_paper.py"]=Path("scripts/check_paper.py")
+    return selected
+
+
+def copy_files(root, dest, mapping):
+    for rel,name in mapping.items():
+        path = ordinary(root,rel)
+        data = path.read_bytes()
+        check_data(rel,data,root)
+        out = dest/name
+        out.parent.mkdir(exist_ok=True,parents=True)
+        out.write_bytes(data)
+        out.chmod(0o755 if path.stat().st_mode & 0o111 else 0o644)
+
+
 def stage(root, dest):
     """Copy only known files. The Linux entry remains an internal symlink."""
     root = root.resolve(strict=True)
     dest.mkdir()
-    for rel in names(root):
-        path = ordinary(root, rel)
-        data = path.read_bytes()
-        check_data(rel, data, root)
-        out = dest / rel
-        out.parent.mkdir(exist_ok=True, parents=True)
-        out.write_bytes(data)
-        out.chmod(0o755 if path.stat().st_mode & 0o111 else 0o644)
+    copy_files(root,dest,{path:path for path in names(root)})
     (dest / "texview.py").symlink_to("scripts/texview.py")
 
 

@@ -61,7 +61,7 @@
       function preview(){
         const host=server.value.trim(),login=user.value.trim(),p=port.value.trim();
         const valid=part.test(host)&&(!login||part.test(login))&&(!p||/^[1-9][0-9]{0,4}$/.test(p)&&+p<=65535);
-        $("preview").textContent=valid?"ssh "+(p?"-p "+p+" ":"")+(login?login+"@":"")+host:"ssh 用户名@服务器";
+        $("preview").textContent=valid?"ssh "+(p?"-p "+p+" ":"")+(login?login+"@":"")+host:L("ssh 用户名@服务器");
       }
       function advanced(show){
         $("advanced").hidden=!show;$("portToggle").setAttribute("aria-expanded",String(show));
@@ -79,13 +79,13 @@
       function message(text,error=false,title=""){
         notice.hidden=!text;notice.className="notice"+(error?" error":"");
         notice.textContent="";
-        if(title){const h=document.createElement("strong");h.textContent=title;notice.append(h)}
-        notice.append(text);
+        if(title){const h=document.createElement("strong");h.textContent=L(title);notice.append(h)}
+        notice.append(L(text));
       }
       function pending(active){
         $("fields").disabled=$("enter").disabled=active;
         $("cancel").hidden=$("busy").hidden=!active;
-        $("arrow").hidden=active;$("buttonText").textContent=active?"正在连接…":"连接并打开项目库";
+        $("arrow").hidden=active;$("buttonText").textContent=L(active?"正在连接…":"连接并打开项目库");
       }
       function invalid(field,text){message(text,true);field.focus()}
       function stop(){
@@ -117,9 +117,9 @@
           if(s.state==="connected"){
             if(!Number.isInteger(s.localPort)||s.localPort<1024||s.localPort>65535||!/^[A-Za-z0-9_-]{32}$/.test(s.ticket))return unavailable();
             try{sessionStorage.removeItem(session)}catch{}
-            $("cancel").hidden=true;$("buttonText").textContent="正在打开项目库…";
+            $("cancel").hidden=true;$("buttonText").textContent=L("正在打开项目库…");
             message(s.warning||"已连接，正在载入论文。");
-            location.replace("http://127.0.0.1:"+s.localPort+"/?ticket="+s.ticket);
+            location.replace("http://127.0.0.1:"+s.localPort+"/?ticket="+s.ticket+(english?"&lang=en":""));
             return;
           }
           if(s.state==="connecting"){

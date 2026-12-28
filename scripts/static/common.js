@@ -1,3 +1,4 @@
+import {T,english,localizePage} from "./language.js";
 export const $ = id=>document.getElementById(id);
 export function el(tag,cls="",content){
   const n=document.createElement(tag);
@@ -18,7 +19,7 @@ export const enc = x=>encodeURIComponent(x);
 export const fileUrl=(p,path,v="",src=false)=>"/"+(src?"src":"f")+"/"+enc(p)+"/"+path.split("/").map(enc).join("/")+(v?"?v="+enc(v):"");
 export const base = path=>path.split("/").pop();
 export const size = n=>n<1024?n+" B":n<1048576?(n/1024).toFixed(1)+" KB":(n/1048576).toFixed(1)+" MB";
-export const date = t=>new Date(t*1000).toLocaleString("zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
+export const date = t=>new Date(t*1000).toLocaleString(english?"en":"zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
 export function bind(n,ev,f){ n.addEventListener(ev,f); return n; }
 export function button(text,run,cls="",glyph=""){
   const b=el("button",cls);
@@ -94,6 +95,7 @@ export function icon(name){
   return svg;
 }
 export function initIcons(){
+  localizePage();
   document.querySelectorAll("[data-icon]").forEach(n=>{
     n.prepend(icon(n.dataset.icon));
     if(n.title)n.setAttribute("aria-label",n.title);
@@ -104,7 +106,7 @@ export function toast(text,action,run,ms=5500){
   const box=$("toast");
   box.replaceChildren(el("span","",text));
   if(action) box.append(button(action,()=>{box.hidden=true;run()},"toast-action"));
-  box.append(label(button("",()=>box.hidden=true,"square","close"),"关闭提示"));
+  box.append(label(button("",()=>box.hidden=true,"square","close"),T("关闭提示")));
   box.hidden=false;
   clearTimeout(toastTimer);
   if(ms) toastTimer=setTimeout(()=>box.hidden=true,ms);

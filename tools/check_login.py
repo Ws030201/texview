@@ -93,13 +93,13 @@ def private_site(b,script):
             assert b.script("return !location.search && !document.cookie")
             if restart:
                 b.wait("g('items').querySelector('.saved')")
-                b.script("g('account').click();g('details').querySelector('button.plain').click()")
+                b.script("g('account').click();g('details').querySelector('.signOut').click()")
                 b.wait("g('token')")
                 b.script("g('token').value=arguments[0];g('enter').click()",conf["organizer_token"])
                 b.wait("g('items')?.querySelector('.star[aria-pressed=true]')")
                 deep=b.script("return g('items').querySelector('.paperName').href")
                 assert deep.startswith(origin+"#project=")
-                b.script("g('account').click();g('details').querySelector('button.plain').click()")
+                b.script("g('account').click();g('details').querySelector('.signOut').click()")
                 b.wait("g('token')")
                 b.request("/url",{"url":deep+"&tab=papers"})
                 b.wait("g('token')")
@@ -110,6 +110,10 @@ def private_site(b,script):
                 assert b.script("""return new Set([...g('paperFilter').options].map(o=>o.textContent)).size===4
                               && !document.querySelector('.paperCard .getPdf').hidden""")
                 b.script("document.querySelector('.openPair').click()")
+                b.wait("g('sheet').open && g('details').querySelector('.choosePair')")
+                b.script("""const picks=[...g('details').querySelectorAll('.choosePair select')];
+                 picks.forEach((node,index)=>{node.selectedIndex=index+1;node.dispatchEvent(new Event('change'))});
+                 g('details').querySelector('.primary').click()""")
                 b.wait("g('parallel').open && !g('pairLock').disabled && document.querySelectorAll('.sideDoc').length===2")
                 choice=b.script("""const f=document.querySelector('.sideDoc');
                    const opt=[...f.options].find(o=>!o.disabled && !o.selected);

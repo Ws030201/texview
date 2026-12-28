@@ -1,3 +1,4 @@
+import {T} from "./language.js";
 // Two different publications, independent of the revision/diff workbench.
 // Reuse the PDF reader's range loader, text selection and virtualized canvases.
 import {$,button,clamp,el,fileUrl,icon,label,store,toast} from "./common.js";
@@ -56,6 +57,8 @@ export function parallelReading(){
     for(const control of [zoom,$("pairSmaller"),$("pairLarger"),$("pairSwap"),lock])
       control.disabled=!loaded()||loading;
     lock.setAttribute("aria-pressed",String(linked));
+    lock.replaceChildren(icon("link"),el("span","",linked?T("已同步"):T("独立滚动")));
+    lock.setAttribute("aria-label",linked?T("已同步滚动，点击改为独立滚动"):T("独立滚动，点击开启同步"));
     for(const p of panes){
       p.select.disabled=loading;
       for(const opt of p.select.options)opt.disabled=opt.value===panes[1-p.i]?.doc?.id;
@@ -64,17 +67,17 @@ export function parallelReading(){
   function create(Reader,i){
     const letter=i?"B":"A",root=el("section","readingPane"),bar=el("div","sideBar");
     const selectDoc=el("select","sideDoc"),tag=el("span","sideLabel",letter);
-    selectDoc.setAttribute("aria-label","文稿 "+letter);
+    selectDoc.setAttribute("aria-label",T("文稿 ")+letter);
     const tab=button(letter,()=>select(i),"sideToggle");
-    label(tab,"查看文稿 "+letter);
+    label(tab,T("查看文稿 ")+letter);
     tabs.append(tab);
     const node=el("div","reader pairReader"),page=el("input","sidePage"),total=el("span","sideTotal","/ —");
-    node.tabIndex=0;node.setAttribute("aria-label","阅读文稿 "+letter);
-    page.inputMode="numeric";page.autocomplete="off";page.setAttribute("aria-label","文稿 "+letter+" 页码");
+    node.tabIndex=0;node.setAttribute("aria-label",T("阅读文稿 ")+letter);
+    page.inputMode="numeric";page.autocomplete="off";page.setAttribute("aria-label",T("文稿 ")+letter+T(" 页码"));
     page.disabled=true;page.maxLength=5;
-    const before=label(button("",()=>book.turn(-1),"square sidePrev","left"),"上一页");
-    const next=label(button("",()=>book.turn(1),"square sideNext","right"),"下一页");
-    const open=label(el("a","square sideOpen"),"从本页打开完整阅读器");
+    const before=label(button("",()=>book.turn(-1),"square sidePrev","left"),T("上一页"));
+    const next=label(button("",()=>book.turn(1),"square sideNext","right"),T("下一页"));
+    const open=label(el("a","square sideOpen"),T("从本页打开完整阅读器"));
     open.append(icon("external"));open.target="_blank";open.rel="noopener";open.hidden=true;
     bar.append(tag,selectDoc,before,page,total,next,open);
     root.append(bar,node);stage.append(root);
@@ -86,6 +89,7 @@ export function parallelReading(){
       open.href=paperPath(p.doc.id,anchor);
       if(p.i===active&&p.ready&&zoom.value!==book.zoom)showZoom(book.zoom);
     });
+    book.onWheelZoom=step=>{select(p.i);scale(step)};
     page.onfocus=()=>page.select();
     page.onkeydown=e=>{
       if(e.key==="Enter"){e.preventDefault();page.blur()}
@@ -110,7 +114,17 @@ export function parallelReading(){
     const ready=group.papers.filter(d=>d.pdf);
     p.select.replaceChildren(...paperOptions(ready).map(d=>new Option(d.title,d.id)));
     p.select.value=p.doc.id;p.select.title=p.doc.name+" · "+p.doc.prefix+p.doc.pdf;
-    p.tab.title=p.doc.name;p.tab.setAttribute("aria-label","查看 "+p.doc.name);
+    const title=p.select.selectedOptions[0]?.textContent||p.doc.name;
+    const other=panes[1-p.i]?.select.selectedOptions[0]?.textContent;
+    label(p.tab,T("查看 ")+title);
+    let short=title;
+    if(other&&other.slice(0,5)===title.slice(0,5)){
+      let first=0;
+      while(first<title.length&&title[first]===other[first])first++;
+      short="…"+title.slice(Math.max(0,first-1));
+    }
+    if(!p.tab.querySelector(".tabName"))p.tab.append(el("span","tabName"));
+    p.tab.lastElementChild.textContent=short;
   }
   function release(p){
     p.ready=false;
@@ -119,8 +133,8 @@ export function parallelReading(){
   }
   function failed(p,error){
     release(p);
-    p.node.replaceChildren(el("p","pairError",error.message||"无法载入此文稿"),
-      button("重试",()=>load([p],[group.papers.find(d=>d.id===p.doc.id)||p.doc],true),"plain","refresh"));
+    p.node.replaceChildren(el("p","pairError",error.message||T("无法载入此文稿")),
+      button(T("重试"),()=>load([p],[group.papers.find(d=>d.id===p.doc.id)||p.doc],true),"plain","refresh"));
     p.before.disabled=p.next.disabled=p.page.disabled=p.open.hidden=true;
     syncControls();
   }
@@ -132,7 +146,7 @@ export function parallelReading(){
     p.before.disabled=p.next.disabled=p.page.disabled=p.open.hidden=true;
     p.page.value="";p.total.textContent="/ —";
     options(p);
-    p.node.replaceChildren(el("p","assetNotice","正在打开 PDF…"));
+    p.node.replaceChildren(el("p","assetNotice",T("正在打开 PDF…")));
     try{
       const {loadPDF}=await import("./reader.js");
       if(controller.signal.aborted)return;
@@ -170,7 +184,7 @@ export function parallelReading(){
     for(const p of panes){
       const doc=group.papers.find(d=>d.id===p.doc.id);
       if(!doc||doc.status==="unavailable"){
-        close();toast("文稿已移除，已返回所属项目");return;
+        close();toast(T("文稿已移除，已返回所属项目"));return;
       }
       if(!doc.pdf)continue; // An external compiler may temporarily truncate a PDF.
       if(doc.v!==p.doc.v||doc.pdf!==p.doc.pdf){changed.push(p);docs.push(doc)}
@@ -180,8 +194,8 @@ export function parallelReading(){
     syncControls();
     message.hidden=!changed.length;
     if(changed.length){
-      const refresh=button("载入新版",()=>load(changed,docs,true),"","refresh");
-      refresh.disabled=loading;message.replaceChildren(el("span","","对照中的文稿有更新"),refresh);
+      const refresh=button(T("载入新版"),()=>load(changed,docs,true),"","refresh");
+      refresh.disabled=loading;message.replaceChildren(el("span","",T("对照中的文稿有更新")),refresh);
     }else message.replaceChildren();
   }
   function cleanup(){
@@ -199,8 +213,10 @@ export function parallelReading(){
     if(group)cleanup();
     const ready=next.papers.filter(d=>d.pdf);
     const candidates=new Map(ready.map(d=>[d.id,d]));
-    const chosen=[...new Set([...ids,...candidates.keys()])].map(k=>candidates.get(k)).filter(Boolean).slice(0,2);
-    if(chosen.length<2)return;
+    if(ids.length!==2||ids[0]===ids[1]||!ids.every(id=>candidates.has(id))){
+      toast(T("请先选择两篇可阅读的文稿"));return;
+    }
+    const chosen=ids.map(k=>candidates.get(k));
     const epoch=++session;
     active=0;group=next;linked=true;delta=0;zoom.value="width";
     $("pairProject").textContent=group.name;
@@ -213,7 +229,7 @@ export function parallelReading(){
       select(0);
       await load(panes,chosen,false);
     }catch{
-      if(epoch===session){close();toast("暂时无法打开对照阅读，请刷新后重试")}
+      if(epoch===session){close();toast(T("暂时无法打开对照阅读，请刷新后重试"))}
     }
   }
   mobile.addEventListener("change",()=>{if(dialog.open)select(active)});
@@ -227,9 +243,9 @@ export function parallelReading(){
       const letter=i?"B":"A";
       p.root.querySelector(".sideLabel").textContent=letter;
       p.tab.firstElementChild.textContent=letter;
-      p.select.setAttribute("aria-label","文稿 "+letter);
-      p.node.setAttribute("aria-label","阅读文稿 "+letter);
-      p.page.setAttribute("aria-label","文稿 "+letter+" 页码");
+      p.select.setAttribute("aria-label",T("文稿 ")+letter);
+      p.node.setAttribute("aria-label",T("阅读文稿 ")+letter);
+      p.page.setAttribute("aria-label",T("文稿 ")+letter+T(" 页码"));
       stage.append(p.root);tabs.append(p.tab);
     }
     select(active);syncControls();

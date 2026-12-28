@@ -1,3 +1,4 @@
+import {T} from "./language.js";
 import {$,el,button,label,toast,clamp} from "./common.js";
 import {locationFromHash} from "./paper-layout.js";
 
@@ -9,18 +10,18 @@ export function reading(app,current){
     const right=anchor.column===1,columns=anchor.zoom==="column";
     $("prev").disabled=anchor.page<=1&&!(columns&&right);
     $("next").disabled=anchor.page>=count&&!(columns&&!right);
-    label($("prev"),columns?"上一栏":"上一页");label($("next"),columns?"下一栏":"下一页");
+    label($("prev"),columns?T("上一栏"):T("上一页"));label($("next"),columns?T("下一栏"):T("下一页"));
     $("flipColumn").hidden=!columns;
-    $("flipColumn").lastElementChild.textContent=right?"右栏":"左栏";
+    $("flipColumn").lastElementChild.textContent=right?T("右栏"):T("左栏");
     $("flipColumn").setAttribute("aria-pressed",String(right));
     const prior=book.backstack.at(-1);
     $("jumpBack").hidden=!prior||app.mode!=="pdf";
-    if(prior)$("jumpBack").lastElementChild.textContent="返回第 "+prior.page+" 页";
+    if(prior)$("jumpBack").lastElementChild.textContent=T("返回第 ")+prior.page+T(" 页");
     track.hidden=!app.caps.preview||app.mode!=="pdf"||count<2;
     if(!track.hidden){
       scrub.max=count;
       if(!dragging)scrub.value=anchor.page;
-      scrub.setAttribute("aria-valuetext","第 "+anchor.page+" 页，共 "+count+" 页");
+      scrub.setAttribute("aria-valuetext",T("第 ")+anchor.page+T(" 页，共 ")+count+T(" 页"));
       $("readingFill").style.width=100*(anchor.page-1)/Math.max(1,count-1)+"%";
     }
     for(const node of bar.querySelectorAll("[data-page]"))
@@ -62,7 +63,7 @@ export function reading(app,current){
     if(aim.page&&book.file){
       if(aim.column!=null){book.column=aim.column;book.setZoom("column")}
       book.go(aim.page,aim.ratio);
-      if(aim.page>book.sheets.length)toast("指定页码超出当前版本，已打开最后一页。");
+      if(aim.page>book.sheets.length)toast(T("指定页码超出当前版本，已打开最后一页。"));
     }
     if(gallery)app.figures.target(aim.figure);
     else if(aim.find&&book.file){
@@ -82,20 +83,20 @@ export function reading(app,current){
     bar.replaceChildren();$("readingTicks").replaceChildren();
     bar.hidden=!visible||app.mode!=="pdf"||dismissed===revision||!!app.data.pendingPdf;
     if(!visible)return;
-    const text=el("strong","","变化 "+list.length+" 页");
-    text.prepend(el("span","rail-update","已更新 · "));
-    text.title=baseline==="confirmed"?"相对于上次确认版":"相对于上一版";
+    const text=el("strong","",T("变化 ")+list.length+T(" 页"));
+    text.prepend(el("span","rail-update",T("已更新 · ")));
+    text.title=baseline==="confirmed"?T("相对于上次确认版"):T("相对于上一版");
     const chips=el("div","jump-chips");
     for(const row of list.slice(0,40)){
-      const chip=button(row.b?"第 "+row.b+" 页":"删除 "+row.a,()=>app.review.jump(row),"jump-chip");
+      const chip=button(row.b?T("第 ")+row.b+T(" 页"):T("删除 ")+row.a,()=>app.review.jump(row),"jump-chip");
       chip.dataset.page=row.b||0;
       if(!row.b)chip.classList.add("removed");
       chips.append(chip);
     }
-    if(list.length>40)chips.append(button("还有 "+(list.length-40)+" 页",()=>$("compare").click()));
-    const compare=button("对比",()=>app.review.openPair(list.find(r=>r.b===book.anchor.page)||list[0]),"open-comparison","compare");
-    compare.append(el("span","rail-baseline",baseline==="confirmed"?"确认版":"上一版"));
-    const dismiss=label(button("",()=>{dismissed=revision;bar.hidden=true},"square","close"),"收起变化提示");
+    if(list.length>40)chips.append(button(T("还有 ")+(list.length-40)+T(" 页"),()=>$("compare").click()));
+    const compare=button(T("对比"),()=>app.review.openPair(list.find(r=>r.b===book.anchor.page)||list[0]),"open-comparison","compare");
+    compare.append(el("span","rail-baseline",baseline==="confirmed"?T("确认版"):T("上一版")));
+    const dismiss=label(button("",()=>{dismissed=revision;bar.hidden=true},"square","close"),T("收起变化提示"));
     bar.append(text,chips,compare,dismiss);
     for(const row of list.slice(0,300)){
       if(!row.b)continue;
@@ -107,7 +108,7 @@ export function reading(app,current){
   }
   function hint(value){
     const page=clamp(+value,1,+scrub.max),changed=updates.some(row=>row.b===page);
-    tip.hidden=false;tip.textContent="第 "+page+" 页"+(changed?" · 有变化":"");
+    tip.hidden=false;tip.textContent=T("第 ")+page+T(" 页")+(changed?T(" · 有变化"):"");
     const dx=track.clientWidth*(page-1)/Math.max(1,+scrub.max-1);
     tip.style.left=clamp(dx,tip.offsetWidth/2+6,track.clientWidth-tip.offsetWidth/2-6)+"px";
   }

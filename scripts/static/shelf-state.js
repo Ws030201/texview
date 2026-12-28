@@ -1,3 +1,4 @@
+import {T} from "./language.js";
 // Only opaque IDs and reading progress belong here. No documents or access tokens.
 import {store,qs,clamp} from "./common.js";
 
@@ -52,4 +53,19 @@ export function paperOptions(papers){
     seen.add(d.name);
   }
   return papers.map(d=>({id:d.id,title:ambiguous.has(d.name)?d.name+" · "+d.prefix+(d.pdf||d.file):d.name}));
+}
+// Availability, source freshness and the reader's local progress are distinct.
+export function readingLabel(doc,{resume=false,compact=false}={}){
+  if(!doc?.pdf)return "";
+  if(doc.status==="stale")return T("查看现有 PDF");
+  if(updated(doc))return T("阅读新版");
+  const page=pageFor(doc);
+  if(page>1)return (compact?T("续读第 "):T("继续读第 "))+page+T(" 页");
+  if(resume)return T("继续阅读");
+  return doc.main?T("阅读文稿"):T("打开 PDF");
+}
+
+export function comparisonIds(selected,visible){
+  const ids=selected.size?[...selected]:visible.map(d=>d.id);
+  return ids.length===2&&ids[0]!==ids[1]?ids:[];
 }

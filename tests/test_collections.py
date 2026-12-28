@@ -293,6 +293,56 @@ class Collections(unittest.TestCase):
         self.assertEqual(b.request(url+"&mode=source")[0],400)
         self.assertEqual(b.request(url+","+gid)[0],400)
 
+    def test_bundle_plan_matches_zip_and_uses_explicit_order(self):
+        doc=self.add("--main","main.tex","--name","Paper")
+        gid=doc["project_id"]
+        self.add("--project")
+        app,b=self.start()
+        items=b.get("/api/project?id="+gid)["items"]
+        other=next(i for i in items if i["id"]!=doc["id"])
+        url="/api/bundle/plan?projects="+gid
+        self.assertEqual(Browser(app).request(url)[0],401)
+        self.assertEqual(b.request(url+"&ids="+doc["id"])[0],400)
+        self.assertEqual(b.request(url.replace(gid,"../secret"))[0],400)
+        for query,n in (("projects="+gid,2),("ids="+other["id"],1),
+                        ("ids="+other["id"]+","+doc["id"],2)):
+            plan=b.get("/api/bundle/plan?"+query)
+            self.assertEqual(len(plan["papers"]),n)
+            if query.startswith("ids="):
+                self.assertEqual(plan["papers"][0]["id"],other["id"])
+            self.assertNotIn(str(self.root),json.dumps(plan,ensure_ascii=False))
+            files=plan["files"]
+            self.assertFalse(any(f["path"].endswith((".csv",".tex",".md")) for f in files))
+            self.assertEqual(sum(f["kind"]=="paper" for f in files),n)
+            self.assertEqual(sum(f["kind"]=="index" for f in files),2 if n==2 else 0)
+            target="/api/bundle?"+query+"&expected="
+            self.assertEqual(b.request(target+"changed")[0],412)
+            code,_,body=b.request(target+plan["digest"])
+            self.assertEqual(code,200)
+            with zipfile.ZipFile(io.BytesIO(body)) as archive:
+                self.assertEqual([f["path"] for f in files],archive.namelist())
+                self.assertEqual([f["size"] for f in files],[i.file_size for i in archive.infolist()])
+                self.assertEqual(sum(i.file_size for i in archive.infolist()),plan["size"])
+        self.assertFalse((self.root/".texview").exists())
+
+    def test_bundle_rechecks_changed_assets_and_scope(self):
+        doc=self.add("--main","main.tex","--name","Paper")
+        self.add("--project")
+        app,b=self.start()
+        query="?projects="+doc["project_id"]
+        def planned():
+            return "/api/bundle"+query+"&expected="+b.get("/api/bundle/plan"+query)["digest"]
+        target=planned()
+        self.img.write_bytes(b"\x89PNG\r\n\x1a\nUpdated")
+        self.assertEqual(b.request(target)[0],412)
+        app.scan()
+        self.assertEqual(b.request(target)[0],412)
+        next_target=planned()
+        (self.root/"another.pdf").write_bytes(pdf(b"new"))
+        app.scan()
+        self.assertEqual(b.request(next_target)[0],412)
+        self.assertEqual(b.request(planned())[0],200)
+
     def test_combined_directory_and_paper_are_one_atomic_grant(self):
         with self.assertRaises(ValueError):
             self.add("--project","--main","typo.tex")

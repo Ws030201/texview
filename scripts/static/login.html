@@ -14,8 +14,16 @@
     url.searchParams.delete("ticket");url.searchParams.delete("token");
     history.replaceState(null,"",url);
   }
-  let theme;
+  let theme,language;
   try{theme=JSON.parse(localStorage.getItem("texview.2.theme"))}catch{}
+  try{language=JSON.parse(localStorage.getItem("texview.2.language"))}catch{}
+  const preferred=url.searchParams.get("lang");
+  if(["en","zh-CN"].includes(preferred)){
+    language=preferred;
+    try{localStorage.setItem("texview.2.language",JSON.stringify(language))}catch{}
+    url.searchParams.delete("lang");history.replaceState(null,"",url);
+  }
+  document.documentElement.lang=(language==="en"||(!language&&navigator.language?.startsWith("en")))?"en":"zh-CN";
   document.documentElement.dataset.theme=theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
 }
 </script>
@@ -57,7 +65,8 @@ aside::before{content:"";position:absolute;inset:-80px -140px -100px -70px;z-ind
 aside h2{font-family:"Songti SC","Noto Serif CJK SC","SimSun",serif;font-size:25px;letter-spacing:.02em;line-height:1.5;font-weight:650}
 aside p{color:var(--muted);font-size:14px;margin-top:8px;line-height:1.9}
 #theme{position:absolute;right:22px;top:20px;color:var(--muted);width:36px;height:36px;border-radius:50%;z-index:2}
-#theme:hover{background:var(--soft);color:var(--accent)}
+#language{position:absolute;right:68px;top:20px;height:38px;padding:0 9px;border-radius:12px;background:transparent;color:var(--accent);z-index:2;font-size:13px;font-weight:650}
+#language:hover,#theme:hover{background:var(--soft);color:var(--accent)}
 [data-theme=dark] #moon,[data-theme=light] #sun{display:none}
 .panel{padding:60px clamp(36px,5.1vw,74px) 50px;display:flex;flex-direction:column;justify-content:center;min-width:0}
 h1{font-size:27px;line-height:1.45;letter-spacing:-.02em;margin-bottom:8px;font-weight:650}
@@ -150,11 +159,63 @@ details p{margin:8px 0 0;line-height:1.75}
     </svg>
     <div class="legend"><h2>让阅读跟上每一次改稿</h2><p>在同一处阅读最新论文、查看图表，<br>按项目整理和下载文稿。</p></div>
   </aside>
+  <button id="language" type="button">EN</button>
   <button id="theme" type="button" aria-label="切换明暗主题" title="切换明暗主题">
     <svg id="moon" class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A9 9 0 0 1 10 4a9 9 0 1 0 10 10Z"/></svg>
     <svg id="sun" class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg>
   </button>
   <script nonce="{{nonce}}">
+    const english=document.documentElement.lang==="en";
+    const loginText={
+      "登录 · texview":"Sign in · texview","连接项目库 · texview":"Connect · texview",
+      "打开论文工作区":"Open your workspace","输入访问口令，或重新打开 Agent 发给你的阅读链接。":"Enter your reader password or reopen the private link from your agent.",
+      "让阅读跟上每一次改稿":"See each draft as it changes","在同一处阅读最新论文、查看图表，":"Read papers, explore figures,",
+      "按项目整理和下载文稿。":"and download files by project.",
+      "登录私人论文库":"Your private library","输入访问口令，查看最新论文和图表。":"Sign in to read your papers and figures.",
+      "仅限局域网访问，请使用 texview 口令。":"On the same LAN, use your texview password.",
+      "使用整理口令登录，还可收藏、改名和归档。论文原文件始终只读。":"Use your organizer password to star, rename and archive projects. Original files stay read-only.",
+      "访问口令":"Reader password","请输入访问口令":"Enter your password","显示":"Show","隐藏":"Hide","登录":"Sign in",
+      "此处只接受 texview 口令。SSH 登录请双击 Windows 项目库启动器。":"Enter your texview password here. Use the Windows launcher for SSH.",
+      "访问口令不正确，请重试。":"Incorrect password. Try again.","访问口令无效":"Invalid password","票据已使用或已过期":"This one-time link was used or expired",
+      "服务暂不可用，请稍后重试。":"Service unavailable. Try again later.","连接中断，请检查服务是否运行。":"Connection lost. Check that the service is running.",
+      "切换明暗主题":"Switch theme",
+      "连接论文项目库":"Connect to your library","登录写作 Agent 所在的服务器，即可查看已加入的论文。":"Sign in to the server where your writing agent works.",
+      "服务器":"Server","主机地址或 SSH 别名":"Host or SSH alias","例如 lab-server":"e.g. lab-server","用户名":"Username",
+      "已配置 SSH 别名可留空":"Optional with a configured alias","服务器上的 Linux 账户":"Linux account",
+      "记住服务器和用户名":"Remember host and username","SSH 端口":"SSH port","留空使用系统设置，通常为 22":"Use the system default, usually 22",
+      "默认端口":"Default","SSH 登录目标，隧道与项目库端口由启动器自动设置":"SSH target. The launcher selects the tunnel and library ports.",
+      "ssh 用户名@服务器":"ssh user@host","连接并打开项目库":"Connect and open library","取消连接":"Cancel connection",
+      "系统 OpenSSH 负责认证。如需密码，请在启动器窗口输入。阅读期间请保留该窗口。":"OpenSSH handles sign-in. Enter any password in the launcher window. Keep it open while reading.",
+      "如何添加别的项目里的论文？":"How do I add another paper?",
+      "在另一篇论文的目录里对 Agent 说「用 texview 把这篇论文和图表加入我的项目库」。同一服务器账户下的项目会自动显示，后续改稿不用重复加入。":"Ask the agent in that project to add the paper and its figures to your texview library. Use the same server and Linux account. Future changes sync automatically.",
+      "正在连接…":"Connecting…","正在打开项目库…":"Opening library…","已连接，正在载入论文。":"Connected. Loading papers…",
+      "请关闭此页，重新双击 Windows 项目库启动器。":"Close this page and reopen the Windows launcher.","本次登录入口已失效":"Sign-in link expired",
+      "正在等待系统 OpenSSH":"Waiting for OpenSSH","如有提示，请切换到启动器窗口确认服务器指纹或输入 SSH 密码。完成后此页会自动打开项目库。":"Check the launcher window for a host fingerprint or password prompt. Your library will open automatically.",
+      "连接没有成功":"Connection failed","请核对服务器和用户名后重试。":"Check the host and username, then retry.",
+      "已取消，可修改后重新连接。":"Cancelled. You can edit the connection and try again.",
+      "填写服务器地址或 SSH 别名，例如 lab-server。":"Enter a server address or SSH alias, such as lab-server.",
+      "请检查用户名，不要包含空格或特殊命令。":"Check the username. Do not include spaces or commands.",
+      "SSH 端口需在 1 至 65535 之间。":"Use an SSH port from 1 to 65535.","正在启动本机 OpenSSH…":"Starting local OpenSSH…"
+    };
+    const L=s=>english&&Object.hasOwn(loginText,s)?loginText[s]:s;
+    const switcher=document.getElementById("language");
+    switcher.textContent=english?"中文":"EN";switcher.title=english?"切换为中文":"Switch to English";
+    switcher.onclick=()=>{
+      try{localStorage.setItem("texview.2.language",JSON.stringify(english?"zh-CN":"en"))}catch{}
+      location.reload();
+    };
+    document.addEventListener("DOMContentLoaded",()=>{
+      if(!english)return;
+      document.title=L(document.title);
+      const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+      while(walker.nextNode()){
+        const node=walker.currentNode,raw=node.nodeValue.trim();
+        if(Object.hasOwn(loginText,raw))node.nodeValue=node.nodeValue.replace(raw,()=>L(raw));
+      }
+      for(const field of ["title","aria-label","placeholder"]){
+        for(const node of document.querySelectorAll("["+field+"]"))node.setAttribute(field,L(node.getAttribute(field)));
+      }
+    });
     document.getElementById("theme").onclick=()=>{
       const root=document.documentElement;
       root.dataset.theme=root.dataset.theme==="dark"?"light":"dark";
@@ -187,7 +248,7 @@ details p{margin:8px 0 0;line-height:1.75}
         const reveal=document.getElementById("reveal");
         reveal.onclick=()=>{
           const show=field.type==="password";
-          field.type=show?"text":"password";reveal.textContent=show?"隐藏":"显示";
+          field.type=show?"text":"password";reveal.textContent=L(show?"隐藏":"显示");
           field.focus();
         };
         document.getElementById("login").onsubmit=async e=>{
@@ -203,7 +264,7 @@ details p{margin:8px 0 0;line-height:1.75}
             history.replaceState(null,"",to);
             location.reload();
           }catch(err){
-            msg.textContent=err instanceof TypeError?"连接中断，请检查服务是否运行。":err.message;
+            msg.textContent=L(err instanceof TypeError?"连接中断，请检查服务是否运行。":err.message);
             msg.hidden=false;enter.disabled=false;field.value="";field.focus();
           }
         };

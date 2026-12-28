@@ -55,3 +55,27 @@
   #parallel .sideDoc{padding-left:4px}
   #pairSwitch .sideToggle{width:36px}
 }
+#pairLock{min-width:106px}
+@media(max-width:760px){
+  #parallel header{display:grid;grid-template-columns:40px 1fr auto auto auto auto;gap:3px 5px;padding:5px 9px}
+  #parallel header .grow{display:none}
+  #pairSwitch{grid-row:2;grid-column:1/-1;min-width:0;padding:2px;gap:4px}
+  #pairSwitch .sideToggle{flex:1 1 50%;width:auto;min-width:0;min-height:40px;gap:8px;padding:5px 10px}
+  #pairSwitch .tabName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:550 13px/1.35 system-ui,sans-serif}
+  #pairLock{grid-column:-2;min-width:82px}
+  #pairZoom{grid-column:4}
+  #pairSmaller{grid-column:3}
+  #pairLarger{grid-column:5}
+  #parallel :is(button,.square,select,.sidePage){min-height:40px}
+  #pairClose{min-width:40px}
+  .sideBar{padding:4px 6px}
+}
+@media(max-width:475px){
+  #pairSmaller,#pairLarger{display:inline-flex}
+  #parallel header{grid-template-columns:40px 1fr 40px 66px 40px 78px;column-gap:2px;padding-inline:6px}
+  #pairLock{min-width:74px;padding-inline:4px}
+}
+@media(max-height:540px){
+  #parallel header{padding-block:3px}
+  .sideBar{padding-block:3px}
+}

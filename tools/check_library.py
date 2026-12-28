@@ -245,6 +245,8 @@ batches is larger in the first half of the experiment.
     b.script("g('pairClose').click()")
     b.wait("!g('batch').hidden && g('selected').innerText.includes('2 篇')")
     b.script("g('batchPDF').click()")
+    b.wait("g('confirmDownload') && document.querySelectorAll('.zipSection').length===2")
+    b.script("g('confirmDownload').click()")
     subset=b.download_dir/"texview-2.zip"
     until(lambda:subset.exists() and zipfile.is_zipfile(subset))
     with zipfile.ZipFile(subset) as z:
@@ -426,6 +428,8 @@ batches is larger in the first half of the experiment.
     for control,name in (("batchAll","texview-2-figures.zip"),("batchPDF","texview-2.zip")):
         btn=b.request("/element",{"using":"css selector","value":"#"+control})
         b.request("/element/"+next(iter(btn.values()))+"/click",{})
+        b.wait("g('sheet').open && g('confirmDownload') && document.querySelectorAll('.zipSection').length>=2")
+        b.script("g('confirmDownload').click()")
         path=b.download_dir/name
         try:
             until(lambda: path.is_file() and zipfile.is_zipfile(path), 9)
@@ -486,7 +490,7 @@ batches is larger in the first half of the experiment.
     print("Verified hot registration, authentication, two documents, reading position, gallery, bulk ZIP, archive/restore, rename, dark theme and mobile layouts.",flush=True)
 
 
-def run(captures, browser_type=Firefox):
+def run(captures, browser_type=Firefox, scenario=test):
     with tempfile.TemporaryDirectory(prefix="texview-library-browser-") as work:
         tmp=Path(work)
         os.environ["TEXVIEW_HOME"]=str(tmp/"state")
@@ -503,7 +507,7 @@ def run(captures, browser_type=Firefox):
                 with browser.running() as b:
                     if isinstance(b, Chromium):
                         b.devtools('Browser.setDownloadBehavior', behavior='allow', downloadPath=str(b.download_dir))
-                    test(b,http,app,tmp)
+                    scenario(b,http,app,tmp)
             finally:
                 app.close()
                 http.shutdown()

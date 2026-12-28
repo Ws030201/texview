@@ -1,4 +1,4 @@
 interface:
-  display_name: "texview · 论文项目库"
-  short_description: "按写作项目归集文稿、插图、表格、笔记和数据，随时查看、打包下载与归档"
-  default_prompt: "用 $texview 把当前写作项目加入我的私人项目库，保留主稿与图表的关联，给我项目页地址。"
+  display_name: "texview · Private Paper Library"
+  short_description: "Open papers and figures from a private writing project"
+  default_prompt: "Use $texview to add just this manuscript and its figures to my existing private library. Check whether the PDF is current and give me the direct link if available."

@@ -43,6 +43,7 @@
       <span class="grow"></span>
       <span id="connection" role="status"><i></i><span>正在连接</span></span>
       <button id="sync" data-icon="refresh" class="square" title="立即刷新"></button>
+      <button id="language" type="button" class="square">EN</button>
       <button id="appearance" class="square" title="切换主题"></button>
       <button id="account" data-icon="user" class="square" title="访问权限与退出登录"></button>
     </header>
@@ -82,7 +83,7 @@
       </div>
     </main>
     <div id="batch" hidden role="region" aria-label="批量操作">
-      <strong id="selected"></strong>
+      <button id="selected" type="button" aria-live="polite" title="查看选择并移除项目"></button>
       <button id="batchPair" data-icon="columns" hidden>对照阅读</button>
       <button id="batchPDF" data-icon="download">打包 PDF</button>
       <button id="batchAll" data-icon="package">含插图</button>

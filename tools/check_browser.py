@@ -99,7 +99,7 @@ class Firefox(WebDriver):
                 return False
         try:
             until(ready)
-            prefs = {"network.proxy.type":1,"network.proxy.http":"127.0.0.1","network.proxy.http_port":1,
+            prefs = {"intl.accept_languages":"zh-CN, zh","network.proxy.type":1,"network.proxy.http":"127.0.0.1","network.proxy.http_port":1,
                      "network.proxy.ssl":"127.0.0.1","network.proxy.ssl_port":1,
                      "network.proxy.no_proxies_on":"localhost, 127.0.0.1",
                      "network.dns.disablePrefetch":True,"network.prefetch-next":False,
@@ -146,7 +146,7 @@ class Chromium(WebDriver):
         chrome=os.environ.get("CHROME_BIN") or shutil.which("google-chrome") or shutil.which("chromium")
         if not chrome:
             raise RuntimeError("Set CHROME_BIN to the Chrome or Chromium executable")
-        flags=["--headless","--remote-debugging-pipe","--disable-dev-shm-usage","--no-first-run",
+        flags=["--lang=zh-CN","--headless","--remote-debugging-pipe","--disable-dev-shm-usage","--no-first-run",
                "--no-default-browser-check","--disable-background-networking","--disable-component-update",
                "--disable-extensions","--disable-sync","--metrics-recording-only",
                "--proxy-server=http://127.0.0.1:1","--proxy-bypass-list=localhost;127.0.0.1"]
@@ -161,9 +161,9 @@ class Chromium(WebDriver):
                 return False
         try:
             until(ready)
-            options={"binary":chrome,"args":flags}
+            options={"binary":chrome,"args":flags,"prefs":{"intl.accept_languages":"zh-CN,zh"}}
             if getattr(self,"download_dir",None):
-                options["prefs"]={"download.default_directory":str(self.download_dir),
+                options["prefs"]={**options["prefs"],"download.default_directory":str(self.download_dir),
                                   "download.prompt_for_download":False,
                                   "profile.default_content_setting_values.automatic_downloads":1}
             result=self.request("/session",{"capabilities":{"alwaysMatch":{"goog:chromeOptions":options}}})

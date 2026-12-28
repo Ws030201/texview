@@ -321,3 +321,87 @@
   [data-view=grid] .entry:only-child .colTools{grid-area:1/2;align-self:start;padding:10px 14px 0 0;border:0;background:transparent}
   [data-view=grid] .entry:only-child .colTime{grid-area:2/2;flex-direction:column;align-items:flex-end;padding:14px 21px 19px}
 }
+/* Reading and export scope stay explicit at every breakpoint. */
+.projectActions{min-width:0;max-width:100%}
+.projectActions .readProject{min-width:0;max-width:min(410px,45vw)}
+.readProject span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.paperCard{container-type:inline-size}
+.paperTop,.paperActions,.paperMeta{flex-wrap:wrap}
+.paperActions{gap:5px}
+.paperActions .openPaper,.paperActions .figureLink{padding:4px 6px;min-height:40px}
+.paperActions .openPaper{background:var(--accent-bg);border-radius:8px;padding-inline:10px}
+.paperActions .openPaper:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+.paperActions .square{min-height:40px;min-width:40px;width:40px;height:40px}
+.paperActions .paperLink{margin-left:auto}
+.paperActions .getPdf{margin:0}
+.paperCard .selectBox{min-width:40px;min-height:40px;justify-content:center;margin:-6px -6px -6px auto}
+.paperCard .paperCover{width:clamp(64px,21%,90px)}
+.moreCategories,.filterToggle{display:none}
+@container (max-width:393px){
+  .paperActions .openPaper .icon,.paperActions .figureLink .icon{display:none}
+  .paperActions .openPaper,.paperActions .figureLink{font-size:12px}
+  .paperActions .openPaper{padding-inline:7px}
+  .paperActions .figureLink{padding-inline:4px}
+  .paperActions{gap:3px}
+}
+@container (max-width:316px){
+  .paperCard .paperCover{display:none}
+}
+@media(max-width:760px),(max-height:540px){
+  .projectTop,.projectIntro,.projectFilters{gap:5px;padding:0}
+  .projectTop .backProjects,.projectActions>*,.categoryTabs a,.blockTitle .seeAll,.contentFilters select,#paperFilter{min-height:40px}
+  .projectTop .colTools,.projectTop .backProjects{gap:1px}
+  .projectIntro{flex-wrap:nowrap;align-items:center;min-height:49px;margin:4px 0}
+  .projectIntro h1{font-size:19px;line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  .projectIntro .projectSummary>span:first-child{display:none}
+  .projectIntro .projectSummary{margin:0}
+  .projectActions{width:auto;flex:none}
+  .projectActions .readProject,.projectActions .projectBundle{display:none}
+  .projectActions .openPair{flex:none;padding:5px 9px}
+  .projectFilters{flex-wrap:wrap;justify-content:start;align-items:center}
+  .categoryTabs{display:flex;order:0;gap:4px;flex:auto;min-width:0;width:auto;margin:0;overflow:visible}
+  .categoryTabs a{font-size:13px;padding:8px 5px;gap:4px}
+  .categoryTabs a small{font-size:11px}
+  .categoryTabs:has(.moreCategories) .secondaryTab{display:none}
+  .moreCategories,.filterToggle{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:2px;font-size:13px;min-height:40px;min-width:50px;color:var(--muted);padding:3px}
+  .moreCategories .icon,.filterToggle .icon{width:14px}
+  .moreCategories select{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px;cursor:pointer}
+  .moreCategories:focus-within{outline:2px solid var(--accent)}
+  .filterToggle.filtered,.filterToggle[aria-expanded=true]{background:var(--accent-bg);color:var(--accent)}
+  .projectFilters:not(.filterOpen) .contentFilters{display:none}
+  .contentFilters{width:100%;margin:0 0 6px;order:3}
+  .contentFilters select,#paperFilter{max-width:none;flex:1;font-size:14px}
+  .projectSection{margin-top:14px}
+  .blockTitle{margin-bottom:8px}
+  .blockTitle h2{font-size:15px}
+  .paperCard{padding:12px;gap:11px}
+  .paperActions{margin-top:5px}
+  .paperTop{margin-bottom:5px}
+  .projectSection .sectionGrid{gap:11px}
+  .paperActions .openPaper{font-size:13px}
+  .paperActions .figureLink{font-size:12px}
+  #assetClose,#assetActions .square,#assetActions button{min-height:40px;min-width:40px}
+}
+@media(max-width:390px){
+  .categoryTabs a small{display:none}
+  .categoryTabs{gap:2px}
+  .projectActions .openPair .icon{display:none}
+  .projectIntro h1{font-size:17px}
+  .projectScope{font-size:12px}
+  .projectTop .colTools{padding-left:2px}
+  .projectTop .backProjects{margin:0;padding:3px 0}
+}
+@media(max-height:540px) and (min-width:600px){
+  .inProject #bar{height:47px}
+  .inProject #content{padding-top:2px}
+  .inProject .projectTop{float:right;position:relative;z-index:1}
+  .projectIntro{min-height:44px;margin:0 14px 0 0;padding-right:10px}
+  .projectFilters{clear:both}
+  .projectSection{margin-top:8px}
+  .projectSection .blockTitle{margin:0 0 5px}
+  .projectSection .blockTitle:has(.seeAll){min-height:40px}
+  .paperCard{padding-block:9px}
+  .paperCard .paperName{margin-bottom:1px}
+  .paperCard .paperTop{margin-bottom:2px}
+  .paperActions{margin-top:2px}
+}

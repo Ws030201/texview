@@ -1,0 +1,4 @@
+interface:
+  display_name: "texview · Paper Check"
+  short_description: "Check LaTeX outputs, inputs and logs before sharing"
+  default_prompt: "Use $texview-paper-check to see if my current paper PDF is older than any detected inputs. Report missing figures and give me a short handoff without changing files."

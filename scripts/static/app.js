@@ -1,3 +1,4 @@
+import {T,english,toggleLanguage,pageCount} from "./language.js";
 import {$,el,store,qs,fileUrl,base,size,date,button,label,icon,initIcons,toast,fail,api} from "./common.js";
 import {reviewDesk} from "./review.js";
 import {navigation,searchResults} from "./navigation.js";
@@ -40,7 +41,7 @@ function recordVisiblePDF(){
 function position(anchor,count){
   if(document.activeElement!==$("page"))$("page").value=anchor.page;
   $("total").textContent="/ "+count;
-  $("pages").textContent=count+" 页";
+  $("pages").textContent=pageCount(count);
   app.reading?.position(anchor,count);
   const zoom=anchor.zoom||reader.zoom;
   if(zoom && ![...$("zoom").options].some(o=>o.value===zoom)){
@@ -72,7 +73,7 @@ function showReader(){
   $("book").hidden=!reader.file;
   if(reader.file){
     setReading(true);reader.layout();updateThumbs();
-  }else empty("尚未生成 PDF","保存主稿并编译后，此处会自动更新。");
+  }else empty(T("尚未生成 PDF"),T("保存主稿并编译后，此处会自动更新。"));
   status();
 }
 function empty(title,message,action){
@@ -107,9 +108,9 @@ function modal(title,...content){
   if(!$("modal").open)$("modal").showModal();
 }
 function badge(m){
-  if(!m)return ["",""];
-  if(m.ambiguous)return ["同名待确认","warn"];
-  return !m.pdf?["无 PDF",""]:m.stale?["已过期","warn"]:["最新","ok"];
+  if(!m)return app.pdf&&app.mode==="pdf"?[T("可阅读"),"ok"]:["",""];
+  if(m.ambiguous)return [T("同名待确认"),"warn"];
+  return !m.pdf?[T("无 PDF"),""]:m.stale?[T("待重新编译"),"warn"]:[T("最新"),"ok"];
 }
 function status(){
   const m=app.data.mains?.find(x=>x.path===app.main);
@@ -119,20 +120,20 @@ function status(){
   $("siblingList").hidden=!app.caps.library||!app.data.groupId;
   $("fresh").hidden=!(msg||waiting);
   $("fresh").className="badge "+c;
-  $("fresh").textContent=app.caps.preview&&msg==="已过期"?"待重新编译":msg;
+  $("fresh").textContent=msg;
   if(waiting){
     $("fresh").className="badge warn";
-    $("fresh").textContent="等待新 PDF · 正在显示上一版";
+    $("fresh").textContent=T("等待新 PDF · 正在显示上一版");
   }
   const pdf=app.data.pdfs?.find(x=>x.path===app.pdf);
   app.figures.update(m,pdf);
   app.reading.status(m);
-  $("mainName").textContent=base((app.caps.preview&&app.pdf)||app.main||app.pdf||"未选择主稿");
+  $("mainName").textContent=base((app.caps.preview&&app.pdf)||app.main||app.pdf||T("未选择主稿"));
   $("mainName").title=[app.main,app.pdf].filter(Boolean).join(" → ");
   $("download").hidden=!app.pdf||waiting;
   $("download").href=!app.pdf?"#":app.caps.library?"/api/download?"+qs({p:app.project,v:app.version}):fileUrl(app.project,app.pdf,app.version);
   if(app.mode==="history"||app.mode==="compare"){
-    $("fresh").hidden=false;$("fresh").textContent=app.mode==="history"?"历史版本":"对比中";
+    $("fresh").hidden=false;$("fresh").textContent=app.mode==="history"?T("历史版本"):T("对比中");
     $("fresh").className="badge busy";
     $("download").hidden=app.mode==="compare";
     if(current()?.file)$("download").href=current().file.url;
@@ -186,15 +187,15 @@ function fileGroup(title,items,kind,expanded){
     const name=el("span");
     name.append(el("b","",kind==="main"?item.path:base(item.path)));
     if(kind==="main"){
-      name.append(el("small","",item.pdf?(item.ambiguous?item.pdf:base(item.pdf)):"待编译"));
-      if(item.ambiguous)b.title="同名 PDF 也属于另一份主稿，请核对 "+item.pdf;
+      name.append(el("small","",item.pdf?(item.ambiguous?item.pdf:base(item.pdf)):T("待编译")));
+      if(item.ambiguous)b.title=T("同名 PDF 也属于另一份主稿，请核对 ")+item.pdf;
       const [msg,c]=badge(item);
       b.append(name,el("span","badge "+c,msg));
     }else b.append(name);
     target.append(b);
   }
   if(items.length>limit){
-    group.append(button("再显示 "+Math.min(items.length-limit,120)+" 项",()=>{
+    group.append(button(T("再显示 ")+Math.min(items.length-limit,120)+T(" 项"),()=>{
       groupLimits.set(kind,limit+120);tree();
     },"load-commits","down"));
   }
@@ -204,24 +205,24 @@ function tree(){
   const n=$("files"),d=app.data;
   const offset=n.scrollTop;
   n.replaceChildren();
-  if(d.scanning)n.append(el("p","hint","正在建立目录索引…"));
-  if(d.partial)n.append(el("p","hint","目录较大，已限制扫描范围。可指定主稿或缩小项目根目录。"));
-  if(!d.scanning && !d.mains?.length && !d.pdfs?.length)n.append(el("p","hint","此项目尚无主稿或 PDF。"));
+  if(d.scanning)n.append(el("p","hint",T("正在建立目录索引…")));
+  if(d.partial)n.append(el("p","hint",T("目录较大，已限制扫描范围。可指定主稿或缩小项目根目录。")));
+  if(!d.scanning && !d.mains?.length && !d.pdfs?.length)n.append(el("p","hint",T("此项目尚无主稿或 PDF。")));
   const active=new Set(d.mains?.map(m=>m.path));
   const rest=d.sources?.filter(s=>!active.has(s.path));
   const results=el("div","file-results");
   const linked=new Set(d.mains?.filter(m=>!m.ambiguous).map(m=>m.pdf));
   const pdfs=d.pdfs?.filter(f=>!linked.has(f.path)||(!app.main&&f.path===app.pdf));
   const bib=d.docs?.filter(f=>/\.bib$/i.test(f.path)),docs=d.docs?.filter(f=>!/\.bib$/i.test(f.path));
-  const groups=[["主稿",d.mains,"main",true],["章节与源码",rest,"src",true],
-    ["参考文献",bib,"bib",false],[linked.size?"其他 PDF":"PDF",pdfs,"pdf",true],["文档",docs,"docs",false]];
-  const quick=button("搜索文件与操作",()=>app.commands(),"quick-open","search");
+  const groups=[[T("主稿"),d.mains,"main",true],[T("章节与源码"),rest,"src",true],
+    [T("参考文献"),bib,"bib",false],[linked.size?T("其他 PDF"):"PDF",pdfs,"pdf",true],[T("文档"),docs,"docs",false]];
+  const quick=button(T("搜索文件与操作"),()=>app.commands(),"quick-open","search");
   quick.append(el("kbd","",/Mac/.test(navigator.platform)?"⌘ K":"Ctrl K"));
   if(!app.caps.preview)n.prepend(quick);
   if(app.caps.preview){
     const paper=d.mains?.find(m=>m.path===app.main);
     if(paper?.figures?.length){
-      const entry=button("查看图表 · "+paper.figures.length,app.figures.start,"gallery-entry","picture");
+      const entry=button(T("查看图表 · ")+paper.figures.length,app.figures.start,"gallery-entry","picture");
       n.append(entry);
     }
   }
@@ -233,11 +234,11 @@ function tree(){
       const group=fileGroup(title,filtered,kind,open||!!term);
       if(group)results.append(group);
     }
-    if(term&&!results.childNodes.length)results.append(el("p","hint","没有匹配的文件"));
+    if(term&&!results.childNodes.length)results.append(el("p","hint",T("没有匹配的文件")));
   }
   if(fileFilter||groups.reduce((total,g)=>total+(g[1]?.length||0),0)>40){
     const field=el("input","file-filter");
-    field.type="search";field.placeholder="筛选文件路径";field.value=fileFilter;
+    field.type="search";field.placeholder=T("筛选文件路径");field.value=fileFilter;
     field.setAttribute("aria-label",field.placeholder);
     let timer;
     field.oninput=()=>{
@@ -276,7 +277,7 @@ async function openDocument(main,path,force=false){
     if(!same||!reader.file){
       if(!same)clearFiles();
       app.main=main?.path||"";app.pdf=path||"";
-      empty("正在检查外部 PDF","确认文件写入完成后，将自动打开。");
+      empty(T("正在检查外部 PDF"),T("确认文件写入完成后，将自动打开。"));
       tree();status();
     }
     app.review.index();
@@ -304,15 +305,15 @@ async function openDocument(main,path,force=false){
   if(!path){
     app.review.opened(subject,null).catch(fail);
     updateThumbs();
-    const action=app.caps.source&&app.main?button("查看源码",()=>tools.source(app.main),"primary","code"):null;
+    const action=app.caps.source&&app.main?button(T("查看源码"),()=>tools.source(app.main),"primary","code"):null;
     if(app.caps.preview){
-      if(main?.ambiguous)empty("有多份同名 PDF","请让 Agent 指定本次编译的 PDF。");
-      else empty(app.data.pendingPdf?"PDF 尚未写入完整":"等待论文编译","生成完整 PDF 后，正文会自动出现在这里。",main?.figures?.length?
-        button("先看图表",app.figures.start,"primary","picture"):null);
-    }else empty("尚未生成 PDF",app.caps.auto?"等待编译完成，页面将自动更新。":"可在终端编译，或启动时添加 --build。",action);
+      if(main?.ambiguous)empty(T("有多份同名 PDF"),T("请让 Agent 指定本次编译的 PDF。"));
+      else empty(app.data.pendingPdf?T("PDF 尚未写入完整"):T("等待论文编译"),T("生成完整 PDF 后，正文会自动出现在这里。"),main?.figures?.length?
+        button(T("先看图表"),app.figures.start,"primary","picture"):null);
+    }else empty(T("尚未生成 PDF"),app.caps.auto?T("等待编译完成，页面将自动更新。"):T("可在终端编译，或启动时添加 --build。"),action);
     return;
   }
-  if(!updating)empty("正在打开 PDF",path);
+  if(!updating)empty(T("正在打开 PDF"),path);
   try{
     const archived=subject?.archive?"/api/version?"+qs({p:app.project,m:app.subject(),id:subject.archive}):"";
     const load=url=>loadPDF(url,controller,error=>{
@@ -345,10 +346,10 @@ async function openDocument(main,path,force=false){
     if(id!==app.request||e.name==="AbortError")return;
     controller.abort();
     if(updating){
-      toast("新版 PDF 暂未就绪，保留上次阅读内容");
+      toast(T("新版 PDF 暂未就绪，保留上次阅读内容"));
       currentRequest=older.controller;
       showReader();
-    }else empty("PDF 暂时无法打开",e.message,button("重试",()=>openDocument(main,path,true),"primary","refresh"));
+    }else empty(T("PDF 暂时无法打开"),e.message,button(T("重试"),()=>openDocument(main,path,true),"primary","refresh"));
     app.last="";
   }
 }
@@ -364,13 +365,13 @@ async function selectProject(p){
   $("projects").value=p;
   tree();status();showTab("files");closeDrawer();
   if(!p&&app.caps.library){
-    $("libraryHome").href="/";$("libraryHome").title="返回项目库";
-    $("libraryHome").querySelector("span").textContent="项目库";
-    empty("这篇论文暂时不可用","项目可能已移除或目录发生变化。请让 Agent 核实后重新加入。",
-      button("返回项目库",()=>location.assign("/"),"primary","files"));
+    $("libraryHome").href="/";$("libraryHome").title=T("返回项目库");
+    $("libraryHome").querySelector("span").textContent=T("项目库");
+    empty(T("这篇论文暂时不可用"),T("项目可能已移除或目录发生变化。请让 Agent 核实后重新加入。"),
+      button(T("返回项目库"),()=>location.assign("/"),"primary","files"));
     return;
   }
-  empty(p?"正在读取项目":"没有已加载的项目",app.caps.library?"正在同步论文和图表…":p||"可通过管理入口添加已授权目录。");
+  empty(p?T("正在读取项目"):T("没有已加载的项目"),app.caps.library?T("正在同步论文和图表…"):p||T("可通过管理入口添加已授权目录。"));
   if(p)await loadIndex();
 }
 async function loadIndex(){
@@ -381,8 +382,8 @@ async function loadIndex(){
   app.data=d;
   if(app.caps.library&&d.groupId){
     $("libraryHome").href="/#project="+d.groupId;
-    $("libraryHome").title="返回所属项目";
-    $("libraryHome").querySelector("span").textContent="返回项目";
+    $("libraryHome").title=T("返回所属项目");
+    $("libraryHome").querySelector("span").textContent=T("返回项目");
   }
   if(d.name)document.title=d.name+" · texview";
   if(d.scanning){tree();app.last="";return;}
@@ -407,8 +408,8 @@ async function loadIndex(){
       openDocument(m,path);
   }else{
     clearFiles();status();
-    if(app.caps.preview)empty(d.pendingPdf?"PDF 尚未写入完整":"等待论文编译","生成完整 PDF 后，正文会自动出现在这里。");
-    else empty("没有找到主稿或 PDF","保存含有 \\documentclass 的 .tex 文件，或将 PDF 放到项目中。");
+    if(app.caps.preview)empty(d.pendingPdf?T("PDF 尚未写入完整"):T("等待论文编译"),T("生成完整 PDF 后，正文会自动出现在这里。"));
+    else empty(T("没有找到主稿或 PDF"),T("保存含有 \\documentclass 的 .tex 文件，或将 PDF 放到项目中。"));
   }
 }
 function pauseForNote(changed){
@@ -423,7 +424,7 @@ async function poll(force=false){
   try{
     const s=await api("/api/state"+(app.caps.library&&projectPreference?"?"+qs({p:projectPreference}):""));
     if(seq!==poll.sequence)return;
-    $("live").className="live online";$("live").lastElementChild.textContent="同步正常";
+    $("live").className="live online";$("live").lastElementChild.textContent=T("同步正常");
     app.session=s.csrf;
     if(s.caps.preview&&!app.caps.preview){
       document.body.classList.add("paper-preview");
@@ -445,7 +446,7 @@ async function poll(force=false){
     }
   }catch(e){
     app.last="";
-    $("live").className="live error";$("live").lastElementChild.textContent="重连中";
+    $("live").className="live error";$("live").lastElementChild.textContent=T("重连中");
     if(force)fail(e);
   }finally{
     if(seq===poll.sequence)pollTimer=setTimeout(()=>poll(),3000);
@@ -476,7 +477,7 @@ function step(n){
 function theme(){
   const dark=document.documentElement.dataset.theme==="dark";
   $("theme").replaceChildren(icon(dark?"sun":"moon"));
-  label($("theme"),dark?"切换至亮色":"切换至暗色");
+  label($("theme"),dark?T("切换至亮色"):T("切换至暗色"));
 }
 $("theme").onclick=()=>{
   const root=document.documentElement;
@@ -485,10 +486,10 @@ $("theme").onclick=()=>{
 };
 $("manage").onclick=()=>{
   const roots=el("select"),path=el("input"),form=el("form");
-  roots.setAttribute("aria-label","已授权父目录");
+  roots.setAttribute("aria-label",T("已授权父目录"));
   app.caps.roots.forEach((name,i)=>roots.append(new Option(name,i)));
-  path.placeholder="子目录相对路径";path.required=true;
-  const submit=el("button","primary","添加到当前实例");
+  path.placeholder=T("子目录相对路径");path.required=true;
+  const submit=el("button","primary",T("添加到当前实例"));
   const note=el("p","bad");
   async function modify(body){
     try{
@@ -496,18 +497,18 @@ $("manage").onclick=()=>{
       $("modal").close();
       await poll(true);
       if(body.action==="add")await selectProject(response.p);
-      toast(body.action==="add"?"已加载项目":"项目已移出当前实例");
+      toast(body.action==="add"?T("已加载项目"):T("项目已移出当前实例"));
     }catch(e){note.textContent=e.message}
   }
   form.append(roots,path,submit);
   form.onsubmit=e=>{e.preventDefault();modify({action:"add",root:Number(roots.value),path:path.value})};
-  const remove=button("移出当前项目",()=>{
+  const remove=button(T("移出当前项目"),()=>{
     const chosen=app.project;
-    modal("移出项目",el("p","","移出 "+chosen+" 将停止该项目的构建，保留磁盘上的所有文件。"),
-          button("确认移出",()=>modify({action:"remove",p:chosen}),"primary"),note);
+    modal(T("移出项目"),el("p","",T("移出 ")+chosen+T(" 将停止该项目的构建，保留磁盘上的所有文件。")),
+          button(T("确认移出"),()=>modify({action:"remove",p:chosen}),"primary"),note);
   },"bad");
   remove.disabled=!app.project;
-  modal("管理项目",el("p","","选择已授权的父目录。项目列表的改动仅对当前实例生效。"),form,remove,note);
+  modal(T("管理项目"),el("p","",T("选择已授权的父目录。项目列表的改动仅对当前实例生效。")),form,remove,note);
 };
 $("projects").onchange=()=>selectProject($("projects").value).catch(fail);
 $("shade").onclick=closeDrawer;
@@ -532,12 +533,12 @@ $("modalClose").onclick=()=>$("modal").close();
 $("source").onclick=()=>tools.source(app.main);
 $("compare").onclick=()=>{openDrawer();showTab("history")};
 $("account").onclick=()=>{
-  const info=el("p","",app.caps.admin?"已使用管理口令登录。":app.caps.preview?"当前链接仅供阅读这篇论文和相关图表。":app.caps.source?"当前可阅读 PDF、源码和诊断。":"当前仅可阅读 PDF。");
-  const content=[info];
+  const info=el("p","",app.caps.admin?T("已使用管理口令登录。"):app.caps.preview?T("当前链接仅供阅读这篇论文和相关图表。"):app.caps.source?T("当前可阅读 PDF、源码和诊断。"):T("当前仅可阅读 PDF。"));
+  const content=[info,button(english?"切换为中文":"Switch to English",toggleLanguage,"plain")];
   if(app.caps.canLogin&&!app.caps.admin){
     const form=el("form"),input=el("input");
-    input.type="password";input.placeholder="输入管理口令";input.autocomplete="current-password";
-    const submit=el("button","primary","切换到管理会话");
+    input.type="password";input.placeholder=T("输入管理口令");input.autocomplete="current-password";
+    const submit=el("button","primary",T("切换到管理会话"));
     const error=el("p","bad");
     form.append(input,submit,error);
     form.onsubmit=async e=>{
@@ -546,8 +547,8 @@ $("account").onclick=()=>{
     };
     content.push(form);
   }
-  content.push(button("退出登录",async()=>{await app.post("/api/logout");location.replace("/")}));
-  modal("会话与权限",...content);
+  content.push(button(T("退出登录"),async()=>{await app.post("/api/logout");location.replace("/")}));
+  modal(T("会话与权限"),...content);
 };
 document.addEventListener("keydown",e=>{
   if($("modal").open)return;

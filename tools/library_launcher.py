@@ -26,7 +26,7 @@ def connection_page():
     form=(ROOT/"tools/connect.html").read_text()
     if not start or not end or "\n'@" in form:
         raise ValueError("Login template markers not found")
-    html=head.replace("登录 · texview","连接项目库 · texview")+form+foot
+    html=head.replace("登录 · texview","连接项目库 · texview",1)+form+foot
     if 'type="password"' in html or "/api/login" in html or "\n'@" in html or "{{issue}}" in html:
         raise ValueError("A local SSH prompt must never request a password")
     return html.rstrip()

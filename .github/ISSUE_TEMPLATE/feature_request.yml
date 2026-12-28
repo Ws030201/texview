@@ -1,0 +1,28 @@
+name: Suggest an improvement
+description: Help us understand the reading or writing task you want to finish.
+title: "[Idea] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use fictional paper names. Omit real addresses, credentials and unpublished research.
+        可以用中文描述场景。请使用虚构的论文和示例目录。
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do?
+      description: Tell us who is reading, which device or agent is involved and where you get stuck.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What would a good result look like?
+      description: A sample prompt and the expected browser result or agent response are helpful.
+    validations:
+      required: true
+  - type: textarea
+    id: access
+    attributes:
+      label: What should stay private or unchanged?
+      description: Mention relevant limits, such as read-only access, no networking or no saved snapshots.

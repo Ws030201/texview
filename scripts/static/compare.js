@@ -1,3 +1,4 @@
+import {T} from "./language.js";
 import {$,el,icon,clamp,fail,button,label,toast} from "./common.js";
 import {Reader,loadPDF} from "./reader.js";
 
@@ -66,10 +67,10 @@ export function comparison(app,back){
   function missing(row){
     gap.hidden=!row||!!(row.a&&row.b)||narrow.matches;
     gap.className="missing-side "+(row?.a?"right":"left");
-    gap.textContent=row?.a?"此页已删除":"此页为新增";
+    gap.textContent=row?.a?T("此页已删除"):T("此页为新增");
     if(flip){
       flip.disabled=!!row&&(!row.a||!row.b);
-      flip.querySelector("span").textContent=flip.disabled?(row.a?"本页已删除":"本页为新增"):(selected?"看旧版":"看新版");
+      flip.querySelector("span").textContent=flip.disabled?(row.a?T("本页已删除"):T("本页为新增")):(selected?T("看旧版"):T("看新版"));
     }
   }
   function ignore(reader){
@@ -80,8 +81,8 @@ export function comparison(app,back){
     selected=i;
     stage.dataset.side=i?"right":"left";
     if(flip){
-      flip.querySelector("span").textContent=i?"看旧版":"看新版";
-      flip.title=i?"正在显示新版，切换到旧版":"正在显示旧版，切换到新版";
+      flip.querySelector("span").textContent=i?T("看旧版"):T("看新版");
+      flip.title=i?T("正在显示新版，切换到旧版"):T("正在显示旧版，切换到新版");
     }
     pair.forEach((r,k)=>r.node.inert=narrow.matches&&k!==i);
     primary=pair[i];primary.ignore=null;
@@ -144,8 +145,8 @@ export function comparison(app,back){
     const bar=$("modebar");
     bar.hidden=false;
     const heading=el("b","",title);heading.title=title;
-    const exit=label(button("",back,"square","close"),"返回当前版本");
-    bar.replaceChildren(icon(right?"compare":"history"),heading,el("small","loading","加载中…"),exit);
+    const exit=label(button("",back,"square","close"),T("返回当前版本"));
+    bar.replaceChildren(icon(right?"compare":"history"),heading,el("small","loading",T("加载中…")),exit);
     const position={...app.reader.anchor,zoom:right?"width":app.reader.zoom||"width"};
     try{
       const files=await Promise.all(incoming.map(async item=>{
@@ -167,23 +168,23 @@ export function comparison(app,back){
       app.setReading(true);app.status();
       bar.replaceChildren(icon(right?"compare":"history"),heading);
       if(right){
-        const link=button("同步",()=>{
+        const link=button(T("同步"),()=>{
           sync=!sync;link.classList.toggle("selected",sync);
           link.setAttribute("aria-pressed",String(sync));
           if(sync){primary.ignore=null;primary.report()}else missing(null);
         },"selected","link");
-        const diff=button("像素差异",()=>{
+        const diff=button(T("像素差异"),()=>{
           highlight(!showDiff);diff.classList.toggle("selected",showDiff);
           diff.setAttribute("aria-pressed",String(showDiff));
         });
-        link.title="同步滚动开关";link.setAttribute("aria-pressed","true");
-        diff.title="按像素标出变化区域，左红右绿";diff.id="pixels";diff.setAttribute("aria-pressed","false");
-        flip=button("看旧版",()=>{app.clearSearch();showSide(1-selected)});
+        link.title=T("同步滚动开关");link.setAttribute("aria-pressed","true");
+        diff.title=T("按像素标出变化区域，左红右绿");diff.id="pixels";diff.setAttribute("aria-pressed","false");
+        flip=button(T("看旧版"),()=>{app.clearSearch();showSide(1-selected)});
         flip.id="flip";
         pair.forEach((reader,i)=>reader.onRender=(_,n)=>paint(i,n));
         const step=el("div","change-step");
-        const prev=label(button("",()=>app.review.step(-1),"square","up"),"上一处变化 (K)");
-        const next=label(button("",()=>app.review.step(1),"square","down"),"下一处变化 (J)");
+        const prev=label(button("",()=>app.review.step(-1),"square","up"),T("上一处变化 (K)"));
+        const next=label(button("",()=>app.review.step(1),"square","down"),T("下一处变化 (J)"));
         step.append(prev,next);step.hidden=true;step.id="changeStep";
         bar.append(step,flip,link,diff);
         showSide(1);
@@ -191,7 +192,7 @@ export function comparison(app,back){
       bar.append(exit);
       $("download").hidden=!!right;
       if(!right)$("download").href=left.url;
-      $("fresh").textContent=right?"对比中":"历史版本";
+      $("fresh").textContent=right?T("对比中"):T("历史版本");
       $("fresh").className="badge busy";
       $("fresh").hidden=false;
       app.navigation?.update();

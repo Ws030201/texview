@@ -1,5 +1,14 @@
 # texview 电脑端 SSH 启动器
 
+## Windows quick start
+
+1. Install the full texview skill for the account on your Linux host. On Windows, keep just the universal **texview-library.cmd** file for the library workflow. Use Windows PowerShell 5.1 and the system OpenSSH client.
+2. Double-click the launcher. In the browser, enter the SSH server and username. If prompted, check the fingerprint and enter credentials only in the system SSH window. Keep that window open while reading.
+3. Ask your agent on the server to add a specific paper to your existing library. An open tab refreshes automatically. Requests for an entire project grant access to future supported files too.
+4. Closing the launcher ends the temporary tunnel. Reopen it for the next visit. Remembering the server and username is optional. A direct private LAN site uses its own browser sign-in without this launcher.
+
+If the connection fails, verify the SSH destination, host account and installation path. Do not post credentials, private links or screenshots of connection details.
+
 ## Windows 多项目库
 
 只需要一个文件 **`texview-library.cmd`**。从 `texview-windows.zip` 里解压，或直接复制到 Windows 桌面。已在用旧启动器时，请把桌面上的旧文件换成新版。个人副本会预填服务器，连接步骤相同。

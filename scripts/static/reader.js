@@ -1,3 +1,4 @@
+import {T} from "./language.js";
 import "./compat.mjs";
 import {normalize,searchPage} from "./text-search.js";
 import {getDocument,GlobalWorkerOptions,PDFDataRangeTransport,TextLayer} from "./vendor/pdfjs/pdf.mjs";
@@ -24,9 +25,9 @@ class Transport extends PDFDataRangeTransport{
         "Range":"bytes="+begin+"-"+(end-1),"If-Match":this.etag
       }});
       if(response.status!==206 || response.headers.get("ETag")!==this.etag)
-        throw new Error("PDF 已更新，正在重新加载");
+        throw new Error(T("PDF 已更新，正在重新加载"));
       const data=new Uint8Array(await response.arrayBuffer());
-      if(data.length!==end-begin)throw new Error("PDF 数据不完整");
+      if(data.length!==end-begin)throw new Error(T("PDF 数据不完整"));
       if(!signal.aborted)this.onDataRange(begin,data);
     }catch(error){ if(!signal.aborted)this.onError(error); }
   }
@@ -36,7 +37,7 @@ class Transport extends PDFDataRangeTransport{
 export async function loadPDF(url,controller=new AbortController(),onError=fail){
   const signal=controller.signal;
   const r=await fetch(url,{headers:{Range:"bytes=0-262143"},signal,cache:"no-store"});
-  if(!r.ok)throw new Error(r.status===412?"PDF 正在更新，请稍候":"打开 PDF 失败 ("+r.status+")");
+  if(!r.ok)throw new Error(r.status===412?T("PDF 正在更新，请稍候"):T("打开 PDF 失败 (")+r.status+")");
   const content=r.headers.get("Content-Range")||"";
   const length=Number(content.split("/")[1]);
   const data=new Uint8Array(await r.arrayBuffer());
@@ -54,13 +55,13 @@ export async function loadPDF(url,controller=new AbortController(),onError=fail)
   task=getDocument(params);
   const destroy=()=>{task.destroy().catch(()=>{});};
   signal.addEventListener("abort",destroy,{once:true});
-  task.onPassword=()=>{onError(new Error("PDF 已加密，请提供可直接阅读的版本"));destroy()};
+  task.onPassword=()=>{onError(new Error(T("PDF 已加密，请提供可直接阅读的版本")));destroy()};
   let doc;
   try{doc=await task.promise;}
   catch(e){destroy();throw signal.aborted?STOP():e;}
   if(!doc.numPages || doc.numPages>20000){
     destroy();
-    throw new Error("PDF 页数超出可预览范围");
+    throw new Error(T("PDF 页数超出可预览范围"));
   }
   return {doc,url,controller,close(){controller.abort();}};
 }
@@ -100,8 +101,10 @@ export class Reader{
     },{root:node,rootMargin:"55% 0px"});
     this.resize=new ResizeObserver(()=>{
       if(!this.file || node.hidden || !node.clientWidth)return;
-      if(this.lastWidth!==node.clientWidth || this.lastHeight!==node.clientHeight)
+      if(this.lastWidth!==node.clientWidth || this.lastHeight!==node.clientHeight){
+        if(this.autoZoom)this.zoom=this.defaultZoom();
         this.layout(this.anchor);
+      }
     });
     this.resize.observe(node);
     node.addEventListener("scroll",()=>{
@@ -114,7 +117,8 @@ export class Reader{
     node.addEventListener("wheel",e=>{
       if(!this.file || !(e.ctrlKey||e.metaKey))return;
       e.preventDefault();
-      this.zoomBy(e.deltaY<0?1:-1);
+      const step=e.deltaY<0?1:-1;
+      if(this.onWheelZoom)this.onWheelZoom(step);else this.zoomBy(step);
     },{passive:false});
   }
   reset(){
@@ -128,6 +132,10 @@ export class Reader{
     this.matches=[];this.selected=-1;this.searchGeneration=(this.searchGeneration||0)+1;
     this.onRender=null;
   }
+  defaultZoom(){
+    const paperPhone=this.node.id==="book"&&innerWidth<=760&&document.body.classList.contains("paper-preview");
+    return paperPhone?"body":innerWidth>1000?"1":"width";
+  }
   async open(file,key,state){
     const id=this.openId=Symbol();
     const first=await file.doc.getPage(1);
@@ -137,15 +145,15 @@ export class Reader{
     this.key=key;
     this.node.hidden=false;
     const saved=state || (key&&store(key)) || {};
-    const paperPhone=this.node.id==="book"&&innerWidth<=760&&document.body.classList.contains("paper-preview");
-    this.zoom=saved.zoom || (paperPhone?"body":innerWidth>1000?"1":"width");
+    this.autoZoom=this.node.id==="book"&&(!saved.zoom||saved.autoZoom===true);
+    this.zoom=this.autoZoom?this.defaultZoom():saved.zoom||this.defaultZoom();
     this.column=this.zoom==="column"&&saved.column===1?1:0;
     const vp=first.getViewport({scale:1});
     this.width=vp.width;this.height=vp.height;
     const frag=document.createDocumentFragment();
     for(let i=1;i<=file.doc.numPages;i++){
       const s=el("div","sheet loading");
-      s.dataset.page=i;s.setAttribute("aria-label","第 "+i+" 页");
+      s.dataset.page=i;s.setAttribute("aria-label",T("第 ")+i+T(" 页"));
       s.dims=[vp.width,vp.height];
       frag.append(s);
       this.sheets.push(s);
@@ -218,6 +226,7 @@ export class Reader{
     const prior=this.backstack.pop();
     if(!prior||!this.file)return;
     this.column=prior.column||0;
+    this.autoZoom=!!prior.autoZoom;
     if(prior.zoom!==this.zoom){this.zoom=prior.zoom;this.layout(prior)}
     else this.go(prior.page,prior.ratio,prior.x);
   }
@@ -231,7 +240,7 @@ export class Reader{
       if(!box)continue;
       const button=el("button","pdf-link");
       button.type="button";
-      button.title="跳转到文内引用";
+      button.title=T("跳转到文内引用");
       button.setAttribute("aria-label",button.title);
       for(const [key,value] of Object.entries(box))button.style[key]=(value*100)+"%";
       button.onclick=async()=>{
@@ -240,7 +249,7 @@ export class Reader{
         try{target=await resolveDestination(file.doc,link.dest)}catch{}
         if(id!==this.linkID||this.file!==file||this.node.hidden)return;
         if(target)this.jump(target.page,target.ratio,target.column);
-        else toast("此引用在 PDF 中没有可用的目标。");
+        else toast(T("此引用在 PDF 中没有可用的目标。"));
       };
       layer.append(button);
     }
@@ -309,7 +318,7 @@ export class Reader{
       if(s.renderID!==id||err.name==="RenderingCancelledException")return;
       if(!s.querySelector("canvas")){
         s.classList.remove("loading");
-        s.append(el("p","hint","本页渲染失败 · "+err.message));
+        s.append(el("p","hint",T("本页渲染失败 · ")+err.message));
         fail(err);
       }
     }
@@ -325,7 +334,7 @@ export class Reader{
     }
     const s=this.sheets[Math.max(0,lo-1)];
     return {page:+s.dataset.page,ratio:(top-s.offsetTop)/Math.max(1,s.offsetHeight),
-      x:this.node.scrollLeft/Math.max(1,this.node.scrollWidth),zoom:this.zoom,column:this.column};
+      x:this.node.scrollLeft/Math.max(1,this.node.scrollWidth),zoom:this.zoom,column:this.column,autoZoom:this.autoZoom};
   }
   report(){
     this.anchor=this.current();
@@ -348,6 +357,7 @@ export class Reader{
     this.report();
   }
   setZoom(value){
+    this.autoZoom=false;
     this.zoom=String(value);
     if(this.zoom!=="column")this.column=0;
     this.layout();

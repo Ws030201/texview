@@ -18,7 +18,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from tools import install, public_source
 
-ARCHIVES=("texview-linux.tar.gz","texview-client.zip","texview-windows.zip","texview-skill.zip","texview-source.zip")
+ARCHIVES=("texview-linux.tar.gz","texview-client.zip","texview-windows.zip","texview-skill.zip","texview-source.zip","texview-paper-check.zip")
 WINDOWS={"texview-library.cmd","texview.cmd","texview-example.cmd","texview-setup.cmd","texview-papers.cmd",
          "texview.ps1","texview-papers.ps1","texview-profiles.ps1","README.md"}
 
@@ -60,34 +60,53 @@ def client_zip(source,path,windows=False):
             check(z.read(folder+"/"+name)==(source/"client"/name).read_bytes(),name+" 内容不一致")
 
 
-def skill_zip(tmp,path):
-    """Ship a skill folder with only its instructions, metadata and offline reader."""
-    source=tmp/"skill"/"texview"
-    # Start from the same explicitly approved files as the complete server.
-    for name in ("scripts", "agents"):
-        shutil.copytree(tmp/"texview"/name,source/name)
-    shutil.copyfile(tmp/"texview/SKILL.md",source/"SKILL.md")
+def skill_zip(tmp,path,paper_check=False):
+    """Build both skills from the installer manifest. Verify the extracted artifact."""
+    slug="texview-paper-check" if paper_check else "texview"
+    root=tmp/"texview"
+    mapping=public_source.skill_files(root,paper_check)
     with zipfile.ZipFile(path,"w") as z:
-        for p in sorted(source.rglob("*")):
-            check(not p.is_symlink() and not p.name.startswith("."),"技能包包含链接或隐藏文件")
-            if p.is_dir():
-                continue
-            name=p.relative_to(source).as_posix()
-            check(name in ("SKILL.md","agents/openai.yaml","scripts/texview.py") or
-                  name.startswith("scripts/static/"),"技能包包含额外资源")
-            entry=zipfile.ZipInfo("texview/"+name)
+        for rel,resource in sorted(mapping.items()):
+            check(all(not segment.startswith(".") for segment in resource.parts),"技能包包含隐藏文件")
+            file=public_source.ordinary(root,rel)
+            data=file.read_bytes()
+            if paper_check:
+                check((file.suffix in {".md",".yaml",".py"} or resource==Path("examples/trial.tex"))
+                      and "\0" not in data.decode("utf8"),
+                      "独立技能包仅可包含 UTF-8 文本")
+            entry=zipfile.ZipInfo(slug+"/"+resource.as_posix())
             entry.create_system=3
-            entry.external_attr=(0o100755 if name=="scripts/texview.py" else 0o100644)<<16
-            z.writestr(entry,p.read_bytes(),compress_type=zipfile.ZIP_DEFLATED)
+            entry.external_attr=(0o100755 if file.stat().st_mode&0o111 else 0o100644)<<16
+            z.writestr(entry,data,compress_type=zipfile.ZIP_DEFLATED)
     extracted=tmp/"unpacked-skill"
     with zipfile.ZipFile(path) as z:
-        check(z.testzip() is None,"技能包校验失败")
+        check(z.testzip() is None and len(z.namelist())==len(set(mapping.values())),"技能包校验失败")
+        check(set(z.namelist())=={slug+"/"+p.as_posix() for p in mapping.values()},"技能包读取失败")
         z.extractall(extracted)
-    skill=extracted/"texview"
+    skill=extracted/slug
+    for rel,resource in mapping.items():
+        check((skill/resource).read_bytes()==(root/rel).read_bytes(),"技能文件不一致")
+    body=(skill/"SKILL.md").read_text()
+    check(body.startswith("---\nname: "+slug+"\ndescription: "),"技能描述或名称不匹配")
+    for link in re.findall(r'\]\((?!https?://)([^)]+)\)',body):
+        target=(skill/link).resolve()
+        check(target.is_relative_to(skill) and target.is_file(),"技能缺少引用文件 "+link)
+    work=root/"examples/minimal"
+    script=skill/"scripts"/("check_paper.py" if paper_check else "texview.py")
+    args=[sys.executable,"-I","-B",str(script)]
+    report=json.loads(subprocess.check_output([*args,*([] if paper_check else ["check"]),".","--json"],cwd=work))
+    check(report["main"]=="main.tex" and report["status"]=="missing_pdf" and report["inputs_checked"]==2,
+          "技能无法检查示例稿件")
+    if paper_check:
+        trial=json.loads(subprocess.check_output(
+            [*args,"examples","--main","trial.tex","--json"],cwd=skill))
+        check(trial["verdict"]=="blocked" and trial["status"]=="missing_pdf" and
+              [(i["input"],i["line"]) for i in trial["issues"]]==[("methods",5),("plots/flow.png",6)],
+              "独立技能包中的演示样稿结果与说明不一致")
+        return
+    health=json.loads(subprocess.check_output([*args,"doctor","--json"],cwd=work))
+    check(health["ok"],"交付的阅读器未通过自检")
     install.verify(skill)
-    for p in source.rglob("*"):
-        if p.is_file():
-            check((skill/p.relative_to(source)).read_bytes()==p.read_bytes(),"技能包读取失败")
     check((skill/"scripts/static/figures.js").is_file(),"缺少图表阅读器")
     for name in ("library.html","library.js","library.css","project.js","project.css","parallel.js","parallel.css","shelf-state.js","shelf-search.js"):
         check((skill/"scripts/static"/name).is_file(),"缺少项目库 "+name)
@@ -107,9 +126,11 @@ def skill_zip(tmp,path):
           and group["href"]==item["project_href"],"技能未将同目录内容合并到原项目")
 
 def validate_release(source,tmp,server):
-    for doc in (source/"SKILL.md",source/"README.md",source/"client"/"README.md"):
+    for doc in source.rglob("*.md"):
         for link in re.findall(r'\]\((?!https?://)([^)]+)\)',doc.read_text()):
-            check((doc.parent/link).is_file(),"文档链接无效 "+link)
+            if not link.startswith("#"):
+                local=(doc.parent/link.split("#")[0]).resolve()
+                check(local.is_relative_to(source) and local.is_file(),f"文档链接无效 {doc.name} {link}")
     check(not any((source/"examples").rglob("*.pdf")),"示例目录含有生成的 PDF")
     for p in source.rglob("*"):
         if p in (source/".gitignore",source/".gitattributes"):
@@ -160,14 +181,15 @@ def build():
         source=tmp/"texview"
         public_source.stage(ROOT,source)
         install.verify(source)
-        server,client,windows,skill,public=(tmp/name for name in ARCHIVES)
+        server,client,windows,skill,public,checker=(tmp/name for name in ARCHIVES)
         verify_source_zip(source,tmp,public)
         skill_zip(tmp,skill)
+        skill_zip(tmp,checker,paper_check=True)
         client_zip(source,client)
         client_zip(source,windows,True)
         validate_release(source,tmp,server)
         sums="".join(hashlib.sha256(p.read_bytes()).hexdigest()+"  "+p.name+"\n"
-                     for p in (server,client,windows,skill,public))
+                     for p in (server,client,windows,skill,public,checker))
         (tmp/"SHA256SUMS").write_text(sums)
         dist.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(dir=dist,prefix=".package-") as stage:

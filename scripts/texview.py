@@ -49,8 +49,10 @@ import zlib
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import runpy
 from urllib.parse import parse_qs, quote, unquote, urlencode, urlsplit
 
+VERSION = "1.0.0"
 HERE = Path(__file__).resolve().parent
 STATIC = HERE / "static"
 DEFAULT_PORT = 8766
@@ -3029,8 +3031,16 @@ def attachment(name):
             "\"; filename*=UTF-8''"+quote(name,safe="")}
 
 
-def library_bundle(app, ids, versions, mode, *, groups=None):
-    extra=[]
+def library_bundle(app, ids, versions, mode, *, groups=None, preview=False, expected=None):
+    """Resolve the same ordered, versioned file list for preview and download.
+
+    A digest is only a change detector. Recheck grants on every request and
+    version the actual file descriptor before and after copying the bytes.
+    """
+    if mode not in ("pdf","figures") or (versions and len(ids)!=len(versions)):
+        raise Problem(400,"下载参数无效")
+    extra,skipped=[],[]
+    partial=False
     if groups is not None:
         library_ids(groups)
         if ids or versions or len(groups)>ZIP_COUNT:
@@ -3041,11 +3051,14 @@ def library_bundle(app, ids, versions, mode, *, groups=None):
                 group=app.library_groups.get(gid)
                 if not group or not group["available"]:
                     raise Problem(404,"项目不可用，请刷新")
+                partial|=bool(group["partial"] or group.get("scanning"))
                 for ident in group["ids"]:
                     project=app.projects.get(ident)
                     if project and (pdfs:=project.index.data["pdfs"]):
                         ids.append(ident)
                         versions.append(pdfs[0]["v"])
+                    else:
+                        skipped.append(app.library_rows[ident]["name"])
                 if mode=="figures":
                     for f in app.library_assets.get(gid,{}).values():
                         if f["kind"]=="image":
@@ -3058,83 +3071,105 @@ def library_bundle(app, ids, versions, mode, *, groups=None):
         library_ids(ids)
     if len(ids)>ZIP_COUNT:
         raise Problem(413,f"一次最多打包 {ZIP_COUNT} 篇论文")
-    if mode not in ("pdf","figures") or (versions and len(ids)!=len(versions)):
-        raise Problem(400,"下载参数无效")
-    out=io.BytesIO()
     remaining=ZIP_LIMIT
-    def write_asset(z,p,item,path):
+    files,inputs,revisions=[],[],[]
+    papers=[]
+    def add(owner, item, path, kind, ident):
         nonlocal remaining
-        size=item["size"]
+        generated=isinstance(item,bytes)
+        size=len(item) if generated else item["size"]
         if size>remaining:
             raise Problem(413,"打包上限为 128 MB，请减少选择的项目或单独下载 PDF")
         remaining-=size
-        if "_word" in item:
-            z.writestr(path,word_picture(p.root,item)[0])
-            return
-        fp,_=open_figure(p.root,item,strict=isinstance(p,DirectoryIndex) or p.discovered)
-        with fp:
-            if version(os.fstat(fp.fileno()))!=item["v"]:
-                raise Problem(412,"文件已更新，请刷新后重新下载")
-            with z.open(path,"w") as dest:
-                left=size
-                while left:
-                    chunk=fp.read(min(256*1024,left))
-                    if not chunk:
-                        raise Problem(412,"文件写入中，请稍后下载")
-                    dest.write(chunk)
-                    left-=len(chunk)
-            if version(os.fstat(fp.fileno()))!=item["v"]:
-                raise Problem(412,"文件已更新，请刷新后重新下载")
+        files.append({"path":path,"size":size,"kind":kind,"owner":ident})
+        inputs.append((owner,item))
+        revisions.append(hashlib.sha256(item).hexdigest() if generated else item["v"])
 
-    with zipfile.ZipFile(out,"w",compression=zipfile.ZIP_STORED) as z:
-        for n,ident in enumerate(ids):
-            p=app.project(ident)
-            row=app.library_rows.get(ident)
-            data=p.index.data
-            pdf=next(iter(data["pdfs"]),None)
-            if not row or not pdf:
-                raise Problem(409,"所选论文中有暂时无法下载的 PDF")
-            if versions and versions[n]!=pdf["v"]:
-                raise Problem(412,"论文已更新，请刷新后重试")
-            title=portable_name(row["name"])
-            prefix=(f"{n+1:02d}-" if len(ids)>1 else "")+title
-            base=prefix+"/" if mode=="figures" else ""
-            write_asset(z,p,{**pdf,"kind":"pdf"},base+(title if base else prefix)+".pdf")
-            if mode=="figures":
-                entries=[]
-                for j,f in enumerate(next(iter(data["mains"]),{}).get("figures",())):
-                    entry={k:f[k] for k in ("label","caption","kind") if k in f}
-                    if f["kind"] in ("image","pdf"):
-                        file=Path(f["path"])
-                        dest=f"figures/{j+1:03d}-"+portable_name(file.stem)+file.suffix.lower()
-                        write_asset(z,p,f,base+dest)
-                        entry["file"]=dest
-                    entries.append(entry)
+    for n,ident in enumerate(ids):
+        p=app.project(ident)
+        row=app.library_rows.get(ident)
+        data=p.index.data
+        pdf=next(iter(data["pdfs"]),None)
+        if not row or not pdf:
+            raise Problem(409,"所选论文中有暂时无法下载的 PDF")
+        if versions and versions[n]!=pdf["v"]:
+            raise Problem(412,"论文已更新，请刷新后重试")
+        title=portable_name(row["name"])
+        prefix=(f"{n+1:02d}-" if len(ids)>1 else "")+title
+        base=prefix+"/" if mode=="figures" else ""
+        status=preview_status(p,data)
+        partial|=bool(data.get("partial") or (mode=="figures" and status["partial_figures"]))
+        papers.append({"id":ident,"name":row["name"],"pdf":row.get("prefix","")+pdf["path"],
+                       "status":status["status"],"missing":status["missing_figures"] if mode=="figures" else 0})
+        add(p,{**pdf,"kind":"pdf"},base+(title if base else prefix)+".pdf","paper",ident)
+        if mode=="figures":
+            entries=[]
+            for j,f in enumerate(next(iter(data["mains"]),{}).get("figures",())):
+                entry={k:f[k] for k in ("label","caption","kind") if k in f}
+                if f["kind"] in ("image","pdf"):
+                    file=Path(f["path"])
+                    dest=f"figures/{j+1:03d}-"+portable_name(file.stem)+file.suffix.lower()
+                    add(p,f,base+dest,"figure",ident)
+                    entry["file"]=dest
+                entries.append(entry)
+            if entries:
                 captions=json.dumps(entries,indent=2,ensure_ascii=False).encode()
                 index="\n\n".join(
                     f"{j+1:03d}  "+(entry.get("file") or "见论文正文")+"\n"
                     + " · ".join(s for s in (entry.get("label"),entry.get("caption")) if s)
                     for j,entry in enumerate(entries)).encode("utf-8-sig")
-                remaining-=len(captions)+len(index)
-                if remaining<0:
-                    raise Problem(413,"打包内容超过 128 MB")
-                if entries:
-                    z.writestr(base+"captions.json",captions)
-                    z.writestr(base+"图表目录.txt",index)
-            if not p.active or app.project(ident) is not p:
-                raise Problem(412,"项目已更换，请刷新后重试")
-        for j,(gid,name,item) in enumerate(extra,1):
-            folder,current=app.collection_asset(gid,item["id"])
-            if current["v"]!=item["v"]:
-                raise Problem(412,"项目已更新，请刷新后重试")
-            file=Path(item["path"])
-            dest=f"figures/{j:04d}-"+portable_name(name)+"-"+portable_name(file.stem)+file.suffix.lower()
-            write_asset(z,folder,item,dest)
+                add(p,captions,base+"captions.json","index",ident)
+                add(p,index,base+"图表目录.txt","index",ident)
+    for j,(gid,name,item) in enumerate(extra,1):
+        folder,current=app.collection_asset(gid,item["id"])
+        if current["v"]!=item["v"]:
+            raise Problem(412,"项目已更新，请刷新后重试")
+        file=Path(item["path"])
+        dest=f"figures/{j:04d}-"+portable_name(name)+"-"+portable_name(file.stem)+file.suffix.lower()
+        add(folder,item,dest,"image",gid)
     if groups is not None:
         filename=portable_name(group["name"]) if len(groups)==1 else "texview-"+str(len(groups))
     else:
         filename=title if len(ids)==1 else "texview-"+str(len(ids))
-    return out,filename+("-figures" if mode=="figures" else "")+".zip"
+    name=filename+("-figures" if mode=="figures" else "")+".zip"
+    plan={"name":name,"size":ZIP_LIMIT-remaining,"papers":papers,"files":files,
+          "skipped":skipped,"partial":partial}
+    fingerprint=json.dumps([plan,groups,mode,revisions],sort_keys=True,separators=(",",":")).encode()
+    plan["digest"]=hashlib.sha256(fingerprint).hexdigest()
+    if expected is not None and expected!=plan["digest"]:
+        raise Problem(412,"下载清单已变化，请重新核对后下载")
+    if preview:
+        return plan
+    out=io.BytesIO()
+    with zipfile.ZipFile(out,"w",compression=zipfile.ZIP_STORED) as z:
+        for entry,(p,item) in zip(files,inputs):
+            path,ident=entry["path"],entry["owner"]
+            if isinstance(item,bytes):
+                z.writestr(path,item)
+            elif "_word" in item:
+                z.writestr(path,word_picture(p.root,item)[0])
+            else:
+                fp,_=open_figure(p.root,item,strict=isinstance(p,DirectoryIndex) or p.discovered)
+                with fp:
+                    if version(os.fstat(fp.fileno()))!=item["v"]:
+                        raise Problem(412,"文件已更新，请刷新后重新下载")
+                    with z.open(path,"w") as dest:
+                        left=entry["size"]
+                        while left:
+                            chunk=fp.read(min(256*1024,left))
+                            if not chunk:
+                                raise Problem(412,"文件写入中，请稍后下载")
+                            dest.write(chunk)
+                            left-=len(chunk)
+                    if version(os.fstat(fp.fileno()))!=item["v"]:
+                        raise Problem(412,"文件已更新，请刷新后重新下载")
+            if isinstance(p,DirectoryIndex):
+                folder,current=app.collection_asset(ident,item["id"])
+                if folder is not p or current["v"]!=item["v"]:
+                    raise Problem(412,"项目已更新，请刷新后重试")
+            elif not p.active or app.project(ident) is not p:
+                raise Problem(412,"项目已更换，请刷新后重试")
+    return out,name
 
 
 def byte_range(header, size):
@@ -3406,14 +3441,19 @@ class H(BaseHTTPRequestHandler):
             fp,mime=open_figure(p.root,{**pdf,"kind":"pdf"},strict=p.discovered)
             return self.file(fp,mime,want_version=value("v") or pdf["v"],
                              download=portable_name(row["name"])+".pdf")
-        if caps["library"] and path=="/api/bundle":
+        if caps["library"] and path in ("/api/bundle","/api/bundle/plan"):
             if not self.app.packing.acquire(False):
                 raise Problem(429,"正在打包其他论文，请稍后重试")
             try:
                 versions=value("v").split(",") if value("v") else []
                 ids=value("ids").split(",") if value("ids") else []
                 groups=value("projects").split(",") if "projects" in qs else None
-                stream,name=library_bundle(self.app,ids,versions,value("mode") or "figures",groups=groups)
+                preview=path=="/api/bundle/plan"
+                result=library_bundle(self.app,ids,versions,value("mode") or "figures",groups=groups,
+                                      preview=preview,expected=value("expected") if "expected" in qs else None)
+                if preview:
+                    return self.js(result)
+                stream,name=result
                 with stream,stream.getbuffer() as data:
                     return self.send(200,data,"application/zip",attachment(name))
             finally:
@@ -3830,7 +3870,9 @@ def managed_key(app):
     return hashlib.sha256(json.dumps(fields,sort_keys=True,default=str).encode()).hexdigest()
 
 def options(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__,allow_abbrev=False)
+    ap = argparse.ArgumentParser(description=__doc__,allow_abbrev=False,
+        epilog="Also available: check DIR [--main / --pdf / --log] [--json], doctor [--json], demo [--port N].")
+    ap.add_argument("--version",action="version",version="texview "+VERSION)
     ap.add_argument("cmd", choices=[*LIBRARY_COMMANDS,"library","preview","serve","list","status","stop","open"])
     ap.add_argument("dirs", nargs="*", metavar="DIR")
     ap.add_argument("--port", type=int, help="服务端口，默认 8766")
@@ -4488,9 +4530,82 @@ def startup_error(e,port):
     return str(e)
 
 
+def checker_path():
+    # The standalone market skill and the full installation share one source.
+    standalone = HERE.parent/"skills"/"texview-paper-check"/"scripts"/"check_paper.py"
+    return HERE/"check_paper.py" if (HERE/"check_paper.py").is_file() else standalone
+
+
+def doctor(argv):
+    parser=argparse.ArgumentParser(prog="texview doctor",description="Verify the local installation without opening a project or port.")
+    parser.add_argument("--json",action="store_true")
+    args=parser.parse_args(argv)
+    vendor=STATIC/"vendor/pdfjs"
+    checks={"python":sys.version_info>=(3,11),"linux":sys.platform.startswith("linux"),
+            "checker":checker_path().is_file(),"demo":(HERE/"demo.py").is_file(),
+            "reader":all((STATIC/name).is_file() for name in (
+                "index.html","reader.js","app.js","style.css","worker.mjs","library.html",
+                "library.js","language.js","login.html","project.js","parallel.js","project.css","library.css"))}
+    try:
+        index=(vendor/"SHA256SUMS").read_bytes()
+        ok=hashlib.sha256(index).hexdigest()=="bbc4c54727face840ab6c7b8883ef5744527b39c3a028237d4a0c21b3926a1f7"
+        for line in index.decode().splitlines() if ok else ():
+            digest,name=line.split("  ",1)
+            file=vendor/name
+            if (not file.is_relative_to(vendor) or file.resolve(strict=True)!=file
+                    or not file.is_file() or hashlib.sha256(file.read_bytes()).hexdigest()!=digest):
+                ok=False
+                break
+        checks["pdfjs"]=ok
+    except (OSError,ValueError):
+        checks["pdfjs"]=False
+    tools={tool:bool(shutil.which(tool)) for tool in ("latexmk","pdflatex","xelatex","lualatex","git","latexdiff","ssh")}
+    report={"version":VERSION,"ok":all(checks.values()),"checks":checks,"optional":tools}
+    if args.json:
+        print(json.dumps(report,sort_keys=True))
+    else:
+        print("texview",VERSION,"·","ready" if report["ok"] else "repair required")
+        for name,value in checks.items():
+            print("  "+("[ok]   " if value else "[FAIL] ")+name)
+        print("Optional tools found ·",", ".join(k for k,v in tools.items() if v) or "none")
+        print("No project, account, network or service was accessed.")
+    return 0 if report["ok"] else 1
+
+
+def demo(argv):
+    parser=argparse.ArgumentParser(prog="texview demo",description="Run a temporary sample library on this machine only.")
+    parser.add_argument("--port",type=int,default=0,help="Use a free port by default")
+    parser.add_argument("--json",action="store_true")
+    opts=parser.parse_args(argv)
+    local=options(["library","--bind","127.0.0.1","--port",str(opts.port),"--organize",
+                   *(["--json"] if opts.json else [])])
+    previous=os.environ.get("TEXVIEW_HOME")
+    with tempfile.TemporaryDirectory(prefix="texview-demo-") as tmp:
+        base=Path(tmp)
+        os.environ["TEXVIEW_HOME"]=str(base/"state")
+        try:
+            runpy.run_path(str(HERE/"demo.py"))["populate"](base,Library(),options)
+            if not opts.json:
+                print("Temporary demo · 仅本机示例，按 Ctrl+C 退出并清除临时文件。",flush=True)
+            serve(local,App(local))
+        finally:
+            if previous is None:
+                os.environ.pop("TEXVIEW_HOME",None)
+            else:
+                os.environ["TEXVIEW_HOME"]=previous
+    return 0
+
+
 def main(argv=None):
     args = None
+    argv = list(sys.argv[1:] if argv is None else argv)
     try:
+        if argv[:1]==["check"]:
+            return runpy.run_path(str(checker_path()))["main"](argv[1:])
+        if argv[:1]==["doctor"]:
+            return doctor(argv[1:])
+        if argv[:1]==["demo"]:
+            return demo(argv[1:])
         args = options(argv)
         if args.cmd in ("status","stop","open"):
             return manage_instance(args)

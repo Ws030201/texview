@@ -51,7 +51,7 @@ class Installation(unittest.TestCase):
     def test_portable_skill_only(self):
         self.original()
         install.install(self.target,True,skill_only=True)
-        self.assertEqual({p.name for p in self.target.iterdir()},{"SKILL.md","scripts","agents"})
+        self.assertEqual({p.name for p in self.target.iterdir()},{"SKILL.md","scripts","agents","references"})
         self.assertTrue((self.target/"agents/openai.yaml").is_file())
         for name in ("figures.js","reading.js","reading.css","paper-layout.js","feedback.js","records.js"):
             path=Path("scripts/static")/name
@@ -65,6 +65,22 @@ class Installation(unittest.TestCase):
                                         "list",".","--json"],env=env,cwd=project)
         self.assertEqual(json.loads(result)["project"][0]["path"],"mine.tex")
         self.assertEqual([p.name for p in project.iterdir()],["mine.tex"])
+
+    def test_text_skill_is_independent_and_cannot_overwrite_viewer(self):
+        other=self.target.parent/"texview-paper-check"
+        install.install(other,False,paper_check=True)
+        self.assertFalse(other.exists())
+        install.install(other,True,paper_check=True)
+        self.assertTrue((other/"references/cases.md").is_file())
+        self.assertFalse((other/"scripts/static").exists())
+        self.assertTrue(all(p.suffix in (".py",".md",".yaml") or p==other/"examples/trial.tex"
+                            for p in other.rglob("*") if p.is_file()))
+        install.install(other,True,paper_check=True)
+        install.install(self.target.parent/"viewer",True,skill_only=True)
+        with self.assertRaises(ValueError):
+            install.install(self.target.parent/"viewer",True,paper_check=True)
+        with self.assertRaises(ValueError):
+            install.install(other,True,skill_only=True)
 
     def test_failed_switch_restores_original(self):
         self.original()

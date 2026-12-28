@@ -1,9 +1,10 @@
+import {T} from "./language.js";
 import {$,base,button,date,el,icon,label,qs,size,toast} from "./common.js";
 import {loadPDF,raster} from "./reader.js";
 import {normalize} from "./text-search.js";
 
 const renderable=f=>f.kind==="pdf"||f.kind==="image";
-const hint=f=>({table:"文中表格",inline:"文中插图",missing:"未找到图文件",unsupported:"请在论文中查看"})[f.kind];
+const hint=f=>({table:T("文中表格"),inline:T("文中插图"),missing:T("未找到图文件"),unsupported:T("请在论文中查看")})[f.kind];
 const format=f=>f.path?f.path.split(".").pop().toUpperCase():hint(f);
 const heading=f=>f.caption||base(f.path)||hint(f);
 const ordinal=i=>String(i+1).padStart(2,"0");
@@ -21,7 +22,7 @@ export async function illustration(item,url,signal,large){
       const vp=page.getViewport({scale:1});
       const scale=(large?2800:620)/Math.max(vp.width,vp.height);
       const canvas=await raster(page,scale,large?6200000:270000);
-      return [canvas,"PDF"+(file.doc.numPages>1?" · 第 "+item.page+" 页":"")];
+      return [canvas,"PDF"+(file.doc.numPages>1?T(" · 第 ")+item.page+T(" 页"):"")];
     }finally{
       signal.removeEventListener("abort",abort);file?.close();
     }
@@ -122,12 +123,12 @@ export function illustrations(app){
   function update(main,pdf){
     const figures=main?.figures||[],hasTables=figures.some(f=>f.kind==="table");
     open.hidden=!figures.length;
-    open.querySelector("span").textContent=hasTables?"图表":"插图";
+    open.querySelector("span").textContent=hasTables?T("图表"):T("插图");
     open.querySelector("em").textContent=figures.length;
-    label(open,"查看论文"+(hasTables?"图表":"插图")+" · "+figures.length+" 项");
+    label(open,T("查看论文")+(hasTables?T("图表"):T("插图"))+" · "+figures.length+T(" 项"));
     $("pair").hidden=!app.caps.pair||app.mode!=="pdf";
     $("published").hidden=!app.caps.preview||!pdf||app.mode!=="pdf";
-    $("published").textContent=pdf?"PDF 更新于 "+date(pdf.mtime):"";
+    $("published").textContent=pdf?T("PDF 更新于 ")+date(pdf.mtime):"";
     $("published").title=pdf?pdf.path+" · "+size(pdf.size):"";
     const stamp=JSON.stringify([app.main,figures,pdf?.v,app.version,app.mode,main?.partialFigures]);
     if(stamp===signature)return;
@@ -143,7 +144,7 @@ export function illustrations(app){
         gallery();
       }
     }else if(old.length&&items.some(f=>f.v&&old.some(x=>x.id===f.id&&x.v!==f.v))){
-      toast("论文插图已更新","查看插图",start);
+      toast(T("论文插图已更新"),T("查看插图"),start);
     }
   }
   function start(){
@@ -160,22 +161,22 @@ export function illustrations(app){
     if(item){sequence=items.map(f=>f.i);detail(item.i);return}
     if(matched.length>1)filter=value;
     gallery();
-    const message=matched.length>1?"有多项同名图表，请从下方选择。":"当前版本未找到指定图表，已显示全部图表。";
+    const message=matched.length>1?T("有多项同名图表，请从下方选择。"):T("当前版本未找到指定图表，已显示全部图表。");
     $("modalBody").prepend(el("p","gallery-note",message));
   }
   function gallery(){
     index=-1;
     const grid=el("div","figure-grid");grid.id="figureGrid";
     const top=el("div","figure-filter"),search=el("input"),order=el("select");
-    search.placeholder="筛选图注、标签或文件名";search.type="search";search.value=filter;
+    search.placeholder=T("筛选图注、标签或文件名");search.type="search";search.value=filter;
     search.setAttribute("aria-label",search.placeholder);
-    order.append(new Option("文中顺序","paper"),new Option("最近更新","recent"));
-    order.value=recent?"recent":"paper";order.setAttribute("aria-label","排列图表");
+    order.append(new Option(T("文中顺序"),"paper"),new Option(T("最近更新"),"recent"));
+    order.value=recent?"recent":"paper";order.setAttribute("aria-label",T("排列图表"));
     const name=el("small","",base(app.pdf||app.main));
     top.append(name,search,order);
     const limited=app.data.mains?.find(m=>m.path===app.main)?.partialFigures;
-    const note=el("p","gallery-note","部分图表使用宏或超出扫描范围，请以论文正文为准。");note.hidden=!limited;
-    const signal=show("论文图表 · "+items.length,top,grid,note);
+    const note=el("p","gallery-note",T("部分图表使用宏或超出扫描范围，请以论文正文为准。"));note.hidden=!limited;
+    const signal=show(T("论文图表 · ")+items.length,top,grid,note);
     const waiting=new Set(),visible=new Set(),busy=new WeakSet();
     let jobs=0;
     async function work(){
@@ -192,11 +193,11 @@ export function illustrations(app){
         }else if(canPreview(item)){
           const media=await excerpt(app.reader.file,item,signal,false);
           if(media&&!signal.aborted&&visible.has(card)&&card.isConnected){
-            card.replaceChildren(media.node,el("small","page-tag","第 "+media.page+" 页节选"));
+            card.replaceChildren(media.node,el("small","page-tag",T("第 ")+media.page+T(" 页节选")));
           }
         }
       }catch{
-        if(!signal.aborted)card.replaceChildren(icon("picture"),el("small","","暂时无法显示"));
+        if(!signal.aborted)card.replaceChildren(icon("picture"),el("small","",T("暂时无法显示")));
       }finally{
         --jobs;busy.delete(card);work();
       }
@@ -209,7 +210,7 @@ export function illustrations(app){
           const canvas=target.querySelector("canvas");
           if(canvas){
             canvas.width=canvas.height=0;
-            target.replaceChildren(el("small","",hint(target.item)||"加载中…"));
+            target.replaceChildren(el("small","",hint(target.item)||T("加载中…")));
           }
         }else{
           visible.add(target);
@@ -230,20 +231,20 @@ export function illustrations(app){
         const preview=el("span","figure-thumb");
         preview.item=f;
         if(renderable(f)){
-          preview.append(el("small","","加载中…"));observer.observe(preview);
+          preview.append(el("small","",T("加载中…")));observer.observe(preview);
         }else{
           preview.append(icon(f.kind==="table"?"table":"picture"),el("small","",hint(f)));
           if(canPreview(f))observer.observe(preview);
         }
         const meta=el("span","figure-caption"),line=el("span","figure-info");
         line.append(el("b","",ordinal(f.i)),el("small","",f.label||base(f.path)||hint(f)));
-        if(f.newer)line.append(el("span","badge warn","比 PDF 新"));
+        if(f.newer)line.append(el("span","badge warn",T("比 PDF 新")));
         else if(renderable(f))line.append(el("small","figure-format",format(f)));
         else if(inPaper(f))line.append(el("small","figure-format",hint(f)));
         meta.append(line,el("span","figure-title",heading(f)));
         card.append(preview,meta);grid.append(card);
       }
-      if(!matches.length)grid.append(el("p","empty-gallery",items.length?"没有匹配的图表":"当前主稿没有可单独查看的图表。"));
+      if(!matches.length)grid.append(el("p","empty-gallery",items.length?T("没有匹配的图表"):T("当前主稿没有可单独查看的图表。")));
     }
     search.oninput=()=>{filter=search.value;redraw()};
     order.onchange=()=>{recent=order.value==="recent";redraw()};
@@ -254,7 +255,7 @@ export function illustrations(app){
     btn.disabled=true;
     try{
       const hit=await captionPosition(file,f,signal,(n,total)=>{
-        btn.lastElementChild.textContent="查找中 "+n+" / "+total;
+        btn.lastElementChild.textContent=T("查找中 ")+n+" / "+total;
       });
       if(signal.aborted||reader.file!==file)return;
       if(hit){
@@ -263,14 +264,14 @@ export function illustrations(app){
         const visible=reader.node.clientHeight/height;
         const ratio=Math.max(0,Math.min(1-visible,hit.ratio-visible*.65));
         reader.jump(hit.page,ratio,hit.column);
-        toast("已定位图表 · 第 "+hit.page+" 页");
+        toast(T("已定位图表 · 第 ")+hit.page+T(" 页"));
         return;
       }
-      note.textContent="当前 PDF 中未匹配到图注。可用全文搜索查找关键词。";
+      note.textContent=T("当前 PDF 中未匹配到图注。可用全文搜索查找关键词。");
     }catch{
-      note.textContent="暂时无法定位图表，请在 PDF 内搜索。";
+      note.textContent=T("暂时无法定位图表，请在 PDF 内搜索。");
     }finally{
-      btn.disabled=false;btn.lastElementChild.textContent="在文中定位";
+      btn.disabled=false;btn.lastElementChild.textContent=T("在文中定位");
     }
   }
   function detail(i){
@@ -278,12 +279,12 @@ export function illustrations(app){
     const f=items[i],stage=el("div","figure-stage"),nav=el("div","figure-nav"),foot=el("div","figure-foot");
     if(!sequence.includes(i)||sequence.some(n=>n>=items.length))sequence=items.map(f=>f.i);
     const at=sequence.indexOf(i);
-    const previous=label(button("",()=>detail(sequence[at-1]),"square","left"),"上一张");
-    const next=label(button("",()=>detail(sequence[at+1]),"square","right"),"下一张");
+    const previous=label(button("",()=>detail(sequence[at-1]),"square","left"),T("上一张"));
+    const next=label(button("",()=>detail(sequence[at+1]),"square","right"),T("下一张"));
     previous.disabled=!at;next.disabled=at===sequence.length-1;
-    const back=button("所有图表",gallery,"","grid");
+    const back=button(T("所有图表"),gallery,"","grid");
     nav.append(back,el("span","grow"),previous,el("span","counter",(at+1)+" / "+sequence.length),next);
-    if(app.caps.pair)nav.insertBefore(label(button("",()=>pair(f),"square figure-qr","qr"),"扫码查看此图表"),previous);
+    if(app.caps.pair)nav.insertBefore(label(button("",()=>pair(f),"square figure-qr","qr"),T("扫码查看此图表")),previous);
     const meta=el("div","figure-meta"),note=el("p","figure-message");
     const caption=el("h3","",heading(f)),info=el("p"),dimensions=el("span");
     meta.append(caption,info,note);
@@ -293,34 +294,34 @@ export function illustrations(app){
     if(renderable(f)){
       info.append(dimensions,el("span","",size(f.size)),el("span","",date(f.mtime)));
       const original=el("a","figure-download");
-      original.title="下载原图";original.download=base(f.path);original.href=url(f);
-      original.append(icon("download"),el("span","","原图"));actions.append(original);
+      original.title=T("下载原图");original.download=base(f.path);original.href=url(f);
+      original.append(icon("download"),el("span","",T("原图")));actions.append(original);
     }
-    if(f.newer)note.textContent="图文件比当前 PDF 新，重新编译后正文会同步。";
+    if(f.newer)note.textContent=T("图文件比当前 PDF 新，重新编译后正文会同步。");
     if(app.caps.preview&&app.mode==="pdf"&&app.reader.file){
-      const comment=button("写意见",()=>app.review.annotate({
+      const comment=button(T("写意见"),()=>app.review.annotate({
         figure:f.label||base(f.path)||hint(f)+" "+(f.i+1),target:f.id
       }),"figure-comment","note");
       actions.append(comment);
     }
-    if(app.caps.source&&f.source)actions.append(button("源码",()=>{
+    if(app.caps.source&&f.source)actions.append(button(T("源码"),()=>{
       modal.close();app.tools.source(f.source,f.line);
     },"","code"));
-    const jump=button("在文中定位",()=>locate(f,jump,signal,note),"primary","search");
+    const jump=button(T("在文中定位"),()=>locate(f,jump,signal,note),"primary","search");
     if(f.caption&&app.mode==="pdf"&&app.reader.file)actions.append(jump);
     foot.append(meta,actions);
-    const signal=show(f.kind==="table"?"表格":"插图",nav,stage,foot);
+    const signal=show(f.kind==="table"?T("表格"):T("插图"),nav,stage,foot);
     back.focus({preventScroll:true});
-    const zoom=button("放大",toggle,"","expand");
+    const zoom=button(T("放大"),toggle,"","expand");
     if(!renderable(f)){
       stage.append(icon(f.kind==="table"?"table":"picture"),el("b","",hint(f)),
-        el("p","",f.kind==="missing"?"项目中暂时找不到引用的图文件。":"请在论文 PDF 中查看此图表。"));
+        el("p","",f.kind==="missing"?T("项目中暂时找不到引用的图文件。"):T("请在论文 PDF 中查看此图表。")));
       if(canPreview(f)){
         excerpt(app.reader.file,f,signal,true).then(media=>{
           if(signal.aborted||!media)return;
           media.node.onclick=toggle;
           stage.replaceChildren(media.node);
-          info.append(el("span","","第 "+media.page+" 页 · 图注附近的正文节选"));
+          info.append(el("span","",T("第 ")+media.page+T(" 页 · 图注附近的正文节选")));
           nav.insertBefore(zoom,previous);
         }).catch(()=>{});
       }
@@ -329,17 +330,17 @@ export function illustrations(app){
     nav.insertBefore(zoom,previous);
     function toggle(){
       const big=stage.classList.toggle("magnified");
-      zoom.replaceChildren(icon(big?"shrink":"expand"),el("span","",big?"适应":"放大"));
+      zoom.replaceChildren(icon(big?"shrink":"expand"),el("span","",big?T("适应"):T("放大")));
       stage.scrollTo(0,0);
     }
-    stage.append(el("small","","正在打开原图…"));
+    stage.append(el("small","",T("正在打开原图…")));
     illustration(f,url(f),signal,true).then(([media,description])=>{
       if(signal.aborted)return;
       media.onclick=toggle;
       stage.replaceChildren(media);
       dimensions.textContent=description;
     }).catch(()=>{
-      if(!signal.aborted)stage.replaceChildren(icon("picture"),el("p","","当前图文件暂时无法渲染。"));
+      if(!signal.aborted)stage.replaceChildren(icon("picture"),el("p","",T("当前图文件暂时无法渲染。")));
     });
   }
   modal.addEventListener("keydown",e=>{
@@ -354,12 +355,12 @@ export function illustrations(app){
   async function pair(figure=null){
     reset();
     const page=app.reader.file?.doc?app.reader.anchor.page:1;
-    const area=el("div","pair-area"),note=el("p","","正在生成一次性二维码…");
-    const again=button("刷新二维码",()=>pair(figure),"","refresh");
+    const area=el("div","pair-area"),note=el("p","",T("正在生成一次性二维码…"));
+    const again=button(T("刷新二维码"),()=>pair(figure),"","refresh");
     again.disabled=true;
     area.append(note,again);
-    if(figure)area.append(button("返回图表",()=>target(figure.id),"","left"));
-    app.modal(figure?"手机扫码查看图表":"手机扫码阅读",area);
+    if(figure)area.append(button(T("返回图表"),()=>target(figure.id),"","left"));
+    app.modal(figure?T("手机扫码查看图表"):T("手机扫码阅读"),area);
     modal.dataset.view="pair";
     view=new AbortController();
     const {signal}=view;
@@ -372,7 +373,7 @@ export function illustrations(app){
       if(signal.aborted||!modal.open)return;
       const canvas=el("canvas"),ctx=canvas.getContext("2d");
       canvas.width=canvas.height=(matrix.length+8)*8;
-      canvas.setAttribute("aria-label","仅一次有效的手机阅读二维码");
+      canvas.setAttribute("aria-label",T("仅一次有效的手机阅读二维码"));
       ctx.fillStyle="white";ctx.fillRect(0,0,canvas.width,canvas.height);
       ctx.fillStyle="black";
       matrix.forEach((row,y)=>row.forEach((dark,x)=>{if(dark)ctx.fillRect((x+4)*8,(y+4)*8,8,8)}));
@@ -380,8 +381,8 @@ export function illustrations(app){
       const end=Date.now()+expires*1000;
       function tick(){
         const left=Math.ceil((end-Date.now())/1000);
-        const where=figure?"此图表":"第 "+page+" 页"+(transfer.column==="right"?"右栏":transfer.column?"左栏":"");
-        note.textContent=left>0?"连接同一局域网，扫码打开"+where+"。仅一次有效，剩余 "+left+" 秒。":"二维码已过期，请刷新。";
+        const where=figure?T("此图表"):T("第 ")+page+T(" 页")+(transfer.column==="right"?T("右栏"):transfer.column?T("左栏"):"");
+        note.textContent=left>0?T("连接同一局域网，扫码打开")+where+T("。仅一次有效，剩余 ")+left+T(" 秒。"):T("二维码已过期，请刷新。");
         if(left<=0){canvas.hidden=true;clearInterval(pairTimer)}
       }
       tick();pairTimer=setInterval(tick,1000);
