@@ -131,6 +131,9 @@ def check(script):
             assert json.loads(result)["created"]
         until(lambda:len(shelf()["items"])==2 and all(x["pdf"] for x in shelf()["items"]))
         assert shelf()["organize"]
+        project,=shelf()["projects"]
+        info=json.loads(fetch("/api/project?"+urlencode({"id":project["id"]}),headers=auth)[2])
+        assert len(info["items"])==2 and info["project"]["pdfs"]==2 and not info["assets"]
         item=shelf()["items"][0]
         data=fetch("/api/download?"+urlencode({"p":item["id"],"v":item["v"]}),headers=auth)
         assert data[0]==200 and (root/"alpha.pdf").read_bytes()==data[2]
@@ -140,6 +143,10 @@ def check(script):
         disconnect(child)
         child,auth=connect()
         assert [x["archived"] for x in shelf()["items"]]==[True,False]
+        assert shelf()["projects"][0]["id"]==project["id"]
+        response=fetch("/api/library","POST",{**auth,"X-Texview-CSRF":shelf()["csrf"],"Content-Type":"application/json"},
+                       json.dumps({"scope":"project","action":"archive","ids":[project["id"]]}))
+        assert response[0]==200 and all(x["archived"] for x in shelf()["items"])
         disconnect(child)
         print("PASS · 2 OpenSSH sessions, one-time ticket, hot registration, byte-identical PDF, archive across reconnect, clean EOF.")
 

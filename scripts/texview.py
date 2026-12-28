@@ -11,6 +11,7 @@ import argparse
 import codecs
 import collections
 import ctypes
+import csv
 import contextlib
 import dataclasses
 import difflib
@@ -143,7 +144,7 @@ def read_text(root, rel, *, internal=False, limit=MAX_TEXT):
     return data.decode("utf-8-sig", "replace")
 
 
-def walk(root: Path, depth=32, *, budget=None, directories=None):
+def walk(root: Path, depth=32, *, budget=None, directories=None, skip=None, exclude=()):
     """Breadth first. No materialization of a giant directory, no directory links."""
     pending = collections.deque([(root, 0)])
     while pending:
@@ -158,14 +159,14 @@ def walk(root: Path, depth=32, *, budget=None, directories=None):
                             budget[0] = -1
                             return
                         budget[0] -= 1
-                    if entry.name.startswith(".") or entry.name in SKIP:
+                    if entry.name.startswith(".") or entry.name in SKIP or (skip and skip(entry.name)):
                         continue
                     if any(0xD800 <= ord(c) <= 0xDFFF for c in entry.name):
                         continue
                     p = parent / entry.name
                     try:
                         if entry.is_dir(follow_symlinks=False):
-                            if level < depth:
+                            if level < depth and p not in exclude:
                                 pending.append((p, level + 1))
                         elif entry.is_file(follow_symlinks=False) or entry.is_symlink():
                             yield p
@@ -425,18 +426,21 @@ def paper_inputs(root,main,cache,get_source,watched,budget):
     return used,figures,partial
 
 
-def open_figure(root,item):
+def graphic_signature(head,ext):
+    return {".pdf":head.startswith(b"%PDF-"),".png":head.startswith(b"\x89PNG\r\n\x1a\n"),
+            ".jpeg":head.startswith(b"\xff\xd8\xff"),".jpg":head.startswith(b"\xff\xd8\xff"),
+            ".webp":head.startswith(b"RIFF") and head[8:12]==b"WEBP"}.get(ext,False)
+
+
+def open_figure(root,item,*,strict=False):
     """Only indexed graphics with the appropriate file signature can be served."""
     ext=Path(item["path"]).suffix.lower()
     if item["kind"] not in {"pdf","image"} or ext not in FIGURE_MIME:
         raise Problem(404,"插图不可预览")
-    fp=open_local(root,item["path"],allowed=FIGURE_MIME)
+    fp=(strict_project_file(root,item["path"]) if strict else
+        open_local(root,item["path"],allowed=FIGURE_MIME))
     try:
-        head=fp.read(16)
-        valid={".pdf":head.startswith(b"%PDF-"),".png":head.startswith(b"\x89PNG\r\n\x1a\n"),
-               ".jpeg":head.startswith(b"\xff\xd8\xff"),".jpg":head.startswith(b"\xff\xd8\xff"),
-               ".webp":head.startswith(b"RIFF") and head[8:12]==b"WEBP"}
-        if not valid[ext]:
+        if not graphic_signature(fp.read(16),ext):
             raise Problem(415,"插图内容与格式不匹配")
         fp.seek(0)
         return fp,FIGURE_MIME[ext]
@@ -1799,8 +1803,9 @@ def choose_paper(root,config,output=None):
     return Paper(main,output or "")
 
 
-def preview_status(project):
-    data=project.index.data
+def preview_status(project,data=None):
+    if data is None:
+        data=project.index.data
     main=next(iter(data["mains"]),{})
     pdf=next(iter(data["pdfs"]),{})
     figures=main.get("figures",[])
@@ -1816,6 +1821,7 @@ def preview_status(project):
 class Project:
     def __init__(self, name, root, args, *, selected=None):
         self.name, self.root, self.args = name, root, args
+        self.discovered = False
         self.config = BuildConfig() if selected else BuildConfig.load(root,args)
         pinned = (self.config.main,) if self.config.main else ()
         self.paper = choose_paper(root,self.config,args.pdf) if args.cmd=="preview" else selected
@@ -2092,9 +2098,92 @@ def root_identity(root):
         return [st.st_dev,st.st_ino]
 
 
+def group_id(row):
+    """Stable across edits and registration order, invalidated on root replacement."""
+    scope=json.dumps([row["root"],row["identity"]],ensure_ascii=True)
+    return hashlib.sha256(("project\0"+scope).encode()).hexdigest()[:20]
+
+
+def group_link(ident):
+    return "/#project="+ident
+
+
+def project_membership(rows):
+    """Group nested publications without granting discovery of their parent directory.
+
+    A registered parent manuscript groups its pinned translations and supplements.
+    Explicit directory grants always start distinct projects. Never infer a shared
+    parent simply because two sibling projects have similar names.
+    """
+    roots={}
+    grants={}
+    for row in rows.values():
+        root=Path(row["root"])
+        gid=group_id(row)
+        roots.setdefault(root,set()).add(gid)
+        if row.get("directory"):
+            grants[root]=gid
+    ids={}
+    for ident,row in rows.items():
+        gid=group_id(row)
+        root=Path(row["root"])
+        if root not in grants:
+            for ancestor in root.parents:
+                if ancestor in grants:
+                    gid=grants[ancestor]
+                    break
+                if ancestor in roots and len(roots[ancestor])==1:
+                    gid=next(iter(roots[ancestor]))
+        ids[ident]=gid
+    return ids
+
+
+def default_project_title(parent,values):
+    if len(values)==1:
+        return parent["name"]
+    # A shared title from an actual display name is more useful than a generic
+    # version directory. Require all outputs to support the same prefix.
+    stems=[Path(v["pdf"] or v["main"]).stem.casefold() for v in values]
+    for row in values:
+        name=re.split(r"[\s(（·|]",row["name"],maxsplit=1)[0]
+        if len(name)>=3 and all(s.startswith(name.casefold()) for s in stems):
+            return name
+    return Path(parent["root"]).name[:120]
+
+
+def grouped_catalog(rows):
+    """Compute the directory layer without rewriting a v1 personal library."""
+    members={}
+    for ident,gid in project_membership(rows).items():
+        members.setdefault(gid,{})[ident]=rows[ident]
+    result={}
+    for gid,entries in members.items():
+        # A child may have been pinned before its parent was added.
+        ordered=sorted(entries,key=lambda i:group_id(entries[i])!=gid)
+        values=[entries[i] for i in ordered]
+        marker=next((ident for ident,row in entries.items() if row.get("directory")),None)
+        first=entries[marker] if marker else values[0]
+        name=next((row["project_name"] for row in values if row.get("project_name") and group_id(row)==gid),None)
+        if not name:
+            name=entries[marker]["name"] if marker else default_project_title(first,values)
+        if name=="论文简称":
+            name=Path(first["pdf"] or first["main"]).stem or Path(first["root"]).name[:120]
+        result[gid]={"id":gid,"href":group_link(gid),"name":name,"members":ordered,
+                     "directory":marker,"starred":any(v["starred"] for v in values),
+                     "archived":all(v["archived"] for v in values),"added":min(v["added"] for v in values)}
+    return result
+
+
+
 def select_for_library(args):
-    """Register one manuscript, even when a directory holds several publications."""
+    """Select an explicit directory grant or pin just one manuscript."""
     path=Path(args.dirs[0]).expanduser().absolute()
+    if args.project:
+        if path.is_symlink() or not path.is_dir():
+            raise ValueError("--project 请选择实际项目目录")
+        root=path.resolve(strict=True)
+        return {"root":str(root),"identity":root_identity(root),"main":"","pdf":"","directory":True,
+                "name":library_title(args.name if args.name is not None else root.name[:120])}
     main,pdf,doc=args.main,args.pdf,args.docx
     if path.is_file():
         if main or doc:
@@ -2174,7 +2263,12 @@ class Library:
                         or type(row["added"]) is not int):
                     raise ValueError
                 main,pdf=row["main"],row["pdf"]
-                if not isinstance(main,str) or not isinstance(pdf,str) or not (main or pdf):
+                if "project_name" in row:
+                    library_title(row["project_name"])
+                # Only an explicit, unambiguous directory grant may broaden access.
+                if (not isinstance(main,str) or not isinstance(pdf,str) or
+                        type(row.get("directory",False)) is not bool or
+                        row.get("directory",False)==bool(main or pdf)):
                     raise ValueError
                 if main:
                     relative_parts(main)
@@ -2222,46 +2316,88 @@ class Library:
                     with contextlib.suppress(FileNotFoundError):
                         os.unlink(tmp,dir_fd=parent)
 
-    def register(self,args):
-        item=select_for_library(args)
+    @staticmethod
+    def _store(rows,item,args):
+        """Complete all changes for one entry under the caller's single catalog lock."""
         def key(x):
             return x["root"],x["main"] or x["pdf"]
-        with self.edit() as rows:
-            existing=next((k for k,v in rows.items() if key(item)==key(v)),None)
-            ident=existing or secrets.token_hex(10)
-            old=rows.get(ident,{})
-            if existing and args.name is None:
-                item["name"]=old["name"]
-            if existing and not (args.pdf or args.output_dir) and old["main"] and not item["pdf"]:
-                item["pdf"]=old["pdf"]
-            if root_identity(Path(item["root"]))!=item["identity"]:
+        existing=next((k for k,v in rows.items() if key(item)==key(v)),None)
+        ident=existing or secrets.token_hex(10)
+        old=rows.get(ident,{})
+        if existing and args.name is None:
+            item["name"]=old["name"]
+        if existing and not (args.pdf or args.output_dir) and old["main"] and not item["pdf"]:
+            item["pdf"]=old["pdf"]
+        if root_identity(Path(item["root"]))!=item["identity"]:
+            raise ValueError("项目目录已更换，请重新检查")
+        gid=group_id(item)
+        group=[r for r in rows.values() if group_id(r)==gid]
+        alias=next((r["project_name"] for r in group if r.get("project_name")),None)
+        if args.project and args.name is not None:
+            alias=item["name"]
+            for row in group:
+                row["project_name"]=alias
+        if alias:
+            item["project_name"]=alias
+        rows[ident]={**item,"starred":old.get("starred",any(v["starred"] for v in group)),
+                     "added":old.get("added",int(time.time())),"archived":False}
+        gid=project_membership(rows)[ident]
+        return {"id":ident,"name":alias if args.project and alias else item["name"],
+                "created":not existing,"project_id":gid,"project_href":group_link(gid),
+                "restored":old.get("archived",False)}
+
+    def register(self,args):
+        item=select_for_library(args)
+        # A directory and a named TeX/Word paper can be granted in one operation.
+        # Validate both first so a typo never silently grants the wider directory.
+        if args.project and (args.main or args.docx):
+            selection=argparse.Namespace(**{**vars(args),"project":False,"name":None})
+            paper=select_for_library(selection)
+            if group_id(paper)!=group_id(item):
                 raise ValueError("项目目录已更换，请重新检查")
-            rows[ident]={**item,"starred":old.get("starred",False),
-                         "added":old.get("added",int(time.time())),"archived":False}
-        p=Project(ident,Path(item["root"]),args,selected=Paper(item["main"],item["pdf"]))
+        else:
+            selection,paper=args,item
+        with self.edit() as rows:
+            result=self._store(rows,item,args)
+            doc=self._store(rows,paper,selection) if selection is not args else result
+        if args.project and selection is args:
+            return {**result,"href":result["project_href"],"status":"registered","directory":True}
+        p=Project(doc["id"],Path(paper["root"]),selection,selected=Paper(paper["main"],paper["pdf"]))
         p.index.update()
-        return {**preview_status(p),"id":ident,"name":item["name"],"created":not existing,
-                "restored":old.get("archived",False),"href":"/?p="+ident}
+        status=preview_status(p)
+        href="/?p="+doc["id"]
+        if args.project:
+            return {**status,**result,"href":result["project_href"],"directory":True,
+                    "paper_id":doc["id"],"paper_href":href}
+        return {**status,**result,"href":href}
 
     def change(self,body,*,local=False):
         action,ids=body.get("action"),library_ids(body.get("ids"))
         choices={"archive":("archived",True),"restore":("archived",False),
                  "star":("starred",True),"unstar":("starred",False)}
+        project=body.get("scope")=="project"
         if action=="rename" and len(ids)==1:
-            choices["rename"]=("name",library_title(body.get("name")))
-        remove=local and action=="remove"
-        if (not isinstance(action,str) or not (remove or action in choices)
-                or set(body)-({"action","ids","name"} if action=="rename" else {"action","ids"})):
+            choices["rename"]=("project_name" if project else "name",library_title(body.get("name")))
+        remove=local and action=="remove" and not project
+        keys={"action","ids"}
+        if project:
+            keys.add("scope")
+        if action=="rename":
+            keys.add("name")
+        if not isinstance(action,str) or not (remove or action in choices) or set(body)!=keys:
             raise Problem(400,"项目库不支持此操作")
         with self.edit() as rows:
-            if any(i not in rows for i in ids):
+            index=grouped_catalog(rows) if project else rows
+            if any(i not in index for i in ids):
                 raise Problem(404,"项目已移除，请刷新")
-            for i in ids:
+            targets=[i for gid in ids for i in index[gid]["members"]] if project else ids
+            for i in targets:
                 if remove:
                     del rows[i]
                 else:
                     field,val=choices[action]
-                    rows[i][field]=val
+                    if field!="project_name" or group_id(rows[i]) in ids:
+                        rows[i][field]=val
         return {"ok":True,"action":action,"ids":ids}
 
 
@@ -2279,25 +2415,182 @@ def library_command(args):
             origin = f"http://{site['bind']}:{site['port']}"
             result["site_url"] = origin + "/"
             result["page_url"] = origin + result["href"]
+            result["project_url"] = origin + result["project_href"]
+            if result.get("paper_href"):
+                result["paper_url"] = origin + result["paper_href"]
     elif args.cmd=="projects":
-        result=[{"id":i,**{k:x[k] for k in ("name","main","pdf","archived","starred")},
-                 "href":"/?p="+i} for i,x in library.read().items()]
+        rows=library.read()
+        membership=project_membership(rows)
+        result=list(grouped_catalog(rows).values()) if args.project else [
+            {"id":i,**{k:x[k] for k in ("name","main","pdf","archived","starred")},
+             "directory":bool(x.get("directory")),"project_id":membership[i],
+             "href":group_link(group_id(x)) if x.get("directory") else "/?p="+i}
+            for i,x in rows.items()]
     else:
-        result=library.change({"action":args.cmd,"ids":args.dirs},local=True)
+        body={"action":args.cmd,"ids":args.dirs}
+        if args.project:
+            body["scope"]="project"
+        result=library.change(body,local=True)
     if args.json:
         print(json.dumps(result,ensure_ascii=False))
     elif args.cmd=="add":
         print("已加入项目库 ·",result["name"],"·",result["status"],"·",result["id"])
         print("打开 texview 项目首页即可看到，当前已打开的页面会自动刷新。")
         if result.get("page_url"):
-            print("论文地址", result["page_url"])
+            print("项目地址" if args.project else "论文地址", result["page_url"])
     elif args.cmd=="projects":
         for item in result:
-            print(item["id"],"已归档" if item["archived"] else "在读",item["name"],item["main"] or item["pdf"])
-        print(len(result),"个项目")
+            print(item["id"],"已归档" if item["archived"] else "在读",item["name"],item.get("main") or item.get("pdf") or item["href"])
+        print(len(result),"个项目" if args.project else "条登记")
     else:
         print("已更新",len(result["ids"]),"条记录，论文文件未改动。")
     return 0
+
+
+# A directory grant is separate from a pinned paper. Only its indexed identifiers
+# can be opened. The HTTP client never supplies a directory or a text file path.
+PROJECT_KINDS={".pdf":"pdf",".png":"image",".jpeg":"image",".jpg":"image",".webp":"image",
+               ".md":"markdown",".csv":"csv"}
+PROJECT_FILE_LIMIT=1000
+PROJECT_PDF_LIMIT=120
+PROJECT_TEXT_BYTES=512*1024
+PROJECT_SKIP={"cache","caches","venv","env","vendor","__macosx","_build","_cache","_minted",
+              "site-packages","target","__pycache__","tmp","temp","secrets","private","credentials"}
+SENSITIVE_NAME=re.compile(r"(?i)(?:^|[-_.\s])(?:passwords?|passwd|secrets?|tokens?|credentials?|private|"
+                          r"api[-_]?keys?|id_rsa|id_ed25519)(?=[-_.\s]|$)|密码|口令|令牌|密钥|私钥")
+
+
+def skip_project_name(name):
+    return (name.lower() in PROJECT_SKIP or name.startswith(("~","_minted-")) or
+            "\\" in name or re.search(r"[\x00-\x1f\x7f]",name) or SENSITIVE_NAME.search(name))
+
+
+def strict_project_file(root,rel):
+    """Directory discovery never follows file/directory links or shared inodes."""
+    parts=relative_parts(rel)
+    if Path(rel).suffix.lower() not in PROJECT_KINDS or any(skip_project_name(s) for s in parts):
+        raise Problem(404,"项目文件不可用")
+    stream=open_local(root,rel,internal=True,allowed=PROJECT_KINDS)
+    try:
+        if os.fstat(stream.fileno()).st_nlink!=1:
+            raise Problem(404,"项目文件不可用")
+        return stream
+    except BaseException:
+        stream.close()
+        raise
+
+
+class DirectoryIndex:
+    """Bounded, in-memory, background-only index. A finished generation is swapped atomically."""
+    def __init__(self,gid,row,exclude):
+        self.gid=gid
+        self.exclude=exclude
+        self.root=Path(row["root"])
+        self.identity=row["identity"]
+        self.dirs={}
+        self.watched={}
+        self.data=None
+        self.lock=threading.Lock()
+
+    def stale(self):
+        if self.data is None:
+            return True
+        for path,stamp in self.dirs.items():
+            if path.resolve()!=path or path.stat().st_mtime_ns!=stamp:
+                return True
+        for path,v in self.watched.items():
+            if version(path.lstat())!=v:
+                return True
+        return False
+
+    def update(self):
+        if not self.lock.acquire(False):
+            return
+        try:
+            if root_identity(self.root)!=self.identity:
+                self.data=None
+                return
+            try:
+                if not self.stale():
+                    return
+            except (OSError,RuntimeError):
+                pass
+            previous=self.data["entries"] if self.data else {}
+            files={}
+            dirs,watched={},{}
+            budget=[SCAN_LIMIT]
+            partial=False
+            pdfs=0
+            for path in walk(self.root,budget=budget,directories=dirs,skip=skip_project_name,exclude=self.exclude):
+                kind=PROJECT_KINDS.get(path.suffix.lower())
+                if not kind:
+                    continue
+                if len(watched)>=PROJECT_FILE_LIMIT:
+                    partial=True
+                    break
+                if kind=="pdf" and pdfs>=PROJECT_PDF_LIMIT:
+                    partial=True
+                    continue
+                rel=path.relative_to(self.root).as_posix()
+                ident=hashlib.sha256(("file\0"+self.gid+"\0"+rel).encode()).hexdigest()[:20]
+                old=previous.get(ident)
+                pending=False
+                try:
+                    watched[path]=version(path.lstat())
+                    if old and old["v"]==watched[path]:
+                        files[ident]=old
+                        pdfs+=kind=="pdf"
+                        continue
+                    with strict_project_file(self.root,rel) as fp:
+                        st=os.fstat(fp.fileno())
+                        if kind=="pdf":
+                            pending=not valid_external_pdf(fp,st.st_size)
+                            if pending and not old:
+                                continue
+                            pdfs+=1
+                        elif kind=="image":
+                            if not graphic_signature(fp.read(16),path.suffix.lower()):
+                                continue
+                        elif b"\0" in fp.read(4096):
+                            continue
+                except (OSError,Problem,ValueError):
+                    continue
+                files[ident]={"id":ident,"kind":kind,"path":rel,"mtime":int(st.st_mtime),
+                              **({"pending":True} if pending else {}),
+                              "ns":st.st_mtime_ns,"v":version(st),"size":st.st_size}
+            self.dirs,self.watched=dirs,watched
+            self.data={"entries":files,"partial":partial or budget[0]<0}
+        except (OSError,ValueError,Problem,RuntimeError):
+            self.data=None
+        finally:
+            self.lock.release()
+
+
+def project_text(stream,item):
+    """Preview a bounded prefix only. JSON strings are rendered as text, never HTML."""
+    raw=stream.read(PROJECT_TEXT_BYTES+1)
+    if version(os.fstat(stream.fileno()))!=item["v"]:
+        raise Problem(412,"文件已更新，请刷新")
+    partial=len(raw)>PROJECT_TEXT_BYTES
+    raw=raw[:PROJECT_TEXT_BYTES]
+    if b"\x00" in raw:
+        raise Problem(415,"不支持预览此编码或二进制内容")
+    text=raw.decode("utf-8-sig","replace")
+    if item["kind"]=="markdown":
+        return {"text":text,"partial":partial}
+    rows=[]
+    try:
+        for row in csv.reader(io.StringIO(text,newline="")):
+            if len(rows)>=201:
+                partial=True
+                break
+            if len(row)>50 or any(len(cell)>512 for cell in row[:50]):
+                partial=True
+            rows.append([cell[:512] for cell in row[:50]])
+    except csv.Error as e:
+        raise Problem(415,"CSV 格式无效或单元格过长") from e
+    return {"rows":rows,"partial":partial}
+
 
 
 class App:
@@ -2315,6 +2608,9 @@ class App:
         self.library=Library() if args.cmd=="library" else None
         self.catalog_lock=threading.RLock()
         self.library_rows={}
+        self.library_groups={}
+        self.directory_indexes={}
+        self.library_assets={}
         self.library_error=False
         self.library_stamp=None
         self.packing=threading.BoundedSemaphore(1)
@@ -2346,47 +2642,155 @@ class App:
             except (OSError,ValueError,Problem,RecursionError):
                 rows={}
                 error=True
-            projects={}
-            for ident,row in rows.items():
-                root=Path(row["root"])
+            groups=grouped_catalog(rows)
+            documents={i:dict(r) for i,r in rows.items() if not r.get("directory")}
+            granted_roots={Path(r["root"]) for r in rows.values() if r.get("directory")}
+            projects,folders,assets={},{},{}
+            for gid,group in groups.items():
+                members=group.pop("members")
+                marker=group.pop("directory")
+                group.update(directory=bool(marker),ids=[i for i in members if i!=marker],
+                             available=False,scanning=False,partial=False)
+                first=rows[marker or members[0]]
+                root=Path(first["root"])
                 try:
-                    if root_identity(root)!=row["identity"]:
+                    if root_identity(root)!=first["identity"]:
                         continue
                 except (OSError,ValueError):
                     continue
-                paper=Paper(row["main"],row["pdf"])
-                p=self.projects.get(ident)
-                if not p or p.root!=root or p.paper!=paper or self.library_rows[ident]["identity"]!=row["identity"]:
-                    p=Project(ident,root,self.args,selected=paper)
-                projects[ident]=p
+                group["available"]=True
+                # Prefer explicitly published papers and their captions over standalone copies.
+                taken=set()
+                for ident in group["ids"]:
+                    row=documents[ident]
+                    local=Path(row["root"])
+                    prefix=""
+                    if local!=root:
+                        try:
+                            if root_identity(local)!=row["identity"]:
+                                continue
+                            prefix=local.relative_to(root).as_posix()+"/"
+                        except (OSError,ValueError):
+                            continue
+                    row.update(groupId=gid,prefix=prefix)
+                    paper=Paper(row["main"],row["pdf"])
+                    p=self.projects.get(ident)
+                    if (not p or p.discovered or p.root!=local or p.paper!=paper or
+                            self.library_rows[ident]["identity"]!=row["identity"]):
+                        p=Project(ident,local,self.args,selected=paper)
+                    projects[ident]=p
+                    taken.add(prefix+paper.pdf)
+                    taken.update(prefix+f["path"] for f in p.index.data["pdfs"])
+                    for main in p.index.data["mains"]:
+                        taken.update(prefix+f["path"] for f in main.get("figures",()) if "_word" not in f)
+                if not marker:
+                    continue
+                exclude=frozenset(other for other in granted_roots if other!=root and other.is_relative_to(root))
+                folder=self.directory_indexes.get(gid)
+                if not folder or folder.exclude!=exclude:
+                    folder=DirectoryIndex(gid,first,exclude)
+                folders[gid]=folder
+                data=folder.data
+                if data is None:
+                    group["scanning"]=True
+                    continue
+                grant=rows[marker]
+                group["partial"]=data["partial"]
+                assets[gid]={}
+                for ident,f in data["entries"].items():
+                    if f["path"] in taken or ident in documents:
+                        continue
+                    if f["kind"]!="pdf":
+                        assets[gid][ident]=f
+                        continue
+                    # Reuse the full reader with a single already-verified PDF. No separate
+                    # tree scans, no additional records on disk and no source access.
+                    row={**grant,"pdf":f["path"],"name":Path(f["path"]).stem[:120],"groupId":gid}
+                    group["ids"].append(ident)
+                    documents[ident]=row
+                    p=self.projects.get(ident)
+                    if not p or not p.discovered or p.index.watched.get(f["path"])!=f["v"]:
+                        p=Project(ident,root,self.args,selected=Paper("",f["path"]))
+                        p.discovered=True
+                        pdf={k:f[k] for k in ("path","v","size","mtime","ns")}
+                        pending=f.get("pending",False)
+                        p.index.watched[f["path"]]=f["v"]
+                        p.index.data={"mains":[],"pdfs":[] if pending else [pdf],"sources":[],"docs":[],
+                                      "partial":False,"pendingPdf":pending}
+                    projects[ident]=p
             with self.lock:
                 self.library_stamp=stamp
-                if rows!=self.library_rows or projects!=self.projects or error!=self.library_error:
-                    self.projects,self.library_rows,self.library_error=projects,rows,error
+                self.directory_indexes=folders
+                if (documents!=self.library_rows or projects!=self.projects or error!=self.library_error
+                        or groups!=self.library_groups or assets!=self.library_assets):
+                    self.projects,self.library_rows,self.library_error=projects,documents,error
+                    self.library_groups,self.library_assets=groups,assets
                     self.revision+=1
 
-    def library_view(self):
+    def library_view(self,detail=None):
         with self.lock:
             if self.library_error:
                 raise Problem(503,"项目库暂不可读，请让 Agent 检查清单格式和权限")
+            if detail is not None and detail not in self.library_groups:
+                raise Problem(404,"项目不存在或已移除")
             # Capture the generation first, so an overlapping scan triggers another poll.
             generation=self.state_hash()
-            items=[]
-            for ident,row in self.library_rows.items():
-                item={k:row[k] for k in ("name","starred","archived","added")}
-                item.update(id=ident,main=row["main"],pdf=None,status="unavailable",
-                            file=row["main"] or row["pdf"],figures=0,tables=0)
-                p=self.projects.get(ident)
-                if p:
-                    index=p.index.data
-                    item.update(preview_status(p))
-                    pdf=next(iter(index["pdfs"]),None)
-                    if pdf:
-                        item.update(v=pdf["v"],size=pdf["size"])
-                    subject=row["main"] or row["pdf"]
-                    item["docId"]=hashlib.sha256((p.uid+"\0"+subject).encode()).hexdigest()[:24]
-                items.append(item)
-            return {"items":items,"h":generation}
+            items,groups,figures=[],[],[]
+            for gid,group in self.library_groups.items():
+                if detail is not None and gid!=detail:
+                    continue
+                assets=list(self.library_assets.get(gid,{}).values())
+                documents=[]
+                latest=max((f["mtime"] for f in assets),default=0)
+                limited=group["partial"]
+                for ident in group["ids"]:
+                    row=self.library_rows[ident]
+                    item={k:row[k] for k in ("name","starred","archived","added")}
+                    item.update(id=ident,main=row["main"],pdf=None,status="unavailable",groupId=gid,
+                                file=row["main"] or row["pdf"],figures=0,tables=0,
+                                discovered=bool(row.get("directory")),prefix=row.get("prefix",""))
+                    if item["name"]=="论文简称":
+                        item["name"]=Path(row["pdf"] or row["main"]).stem
+                    p=self.projects.get(ident)
+                    if p:
+                        index=p.index.data
+                        item.update(preview_status(p,index))
+                        pdf=next(iter(index["pdfs"]),None)
+                        if pdf:
+                            item.update(v=pdf["v"],size=pdf["size"])
+                            latest=max(latest,pdf["mtime"])
+                        subject=row["main"] or row["pdf"]
+                        item["docId"]=hashlib.sha256((p.uid+"\0"+subject).encode()).hexdigest()[:24]
+                        limited|=bool(index.get("partial") or item["partial_figures"])
+                        for main in index["mains"]:
+                            latest=max(latest,main["input_ns"]//10**9)
+                            if detail is not None:
+                                for f in main.get("figures",()):
+                                    entry={k:v for k,v in f.items() if k not in {"source","line","_word"}}
+                                    figures.append({**entry,"paper":ident,"main":main["path"]})
+                    documents.append(item)
+                items.extend(documents)
+                groups.append({**group,"updated":latest,"partial":limited,
+                               "documents":len(documents),"pdfs":sum(bool(d["pdf"]) for d in documents),
+                               "figures":sum(d["figures"] for d in documents)+sum(f["kind"]=="image" for f in assets),
+                               "tables":sum(d["tables"] for d in documents),
+                               "notes":sum(f["kind"]=="markdown" for f in assets),
+                               "data":sum(f["kind"]=="csv" for f in assets)})
+            if detail is not None:
+                return {"project":groups[0],"items":items,"figures":figures,"assets":assets,"h":generation}
+            return {"items":items,"projects":groups,"h":generation}
+
+    def collection_asset(self,gid,ident):
+        with self.lock:
+            folder=self.directory_indexes.get(gid)
+            item=self.library_assets.get(gid,{}).get(ident)
+        if folder and item:
+            try:
+                if root_identity(folder.root)==folder.identity:
+                    return folder,item
+            except (ValueError,OSError):
+                pass
+        raise Problem(404,"项目文件不可用")
 
     def organize(self,body):
         try:
@@ -2463,12 +2867,21 @@ class App:
         if self.library:
             self.sync_library()
         for p in self.snapshot():
+            if p.discovered:
+                continue
             try:
                 p.index.update()
                 if not p.paper or self.args.track_pdf:
                     p.restore_archives()
             except (OSError, ValueError, Problem):
                 p.index.dirty.set()
+        if self.directory_indexes:
+            # Never walk a directory in a request or hold the catalog lock during I/O.
+            for directory in list(self.directory_indexes.values()):
+                if self.stop_event.is_set():
+                    return
+                directory.update()
+            self.sync_library()
 
     def watch(self):
         while not self.stop_event.is_set():
@@ -2551,7 +2964,10 @@ class App:
         by_path = {item["path"]: item for category in ("sources", "docs", "pdfs") for item in data[category]}
         data["projectId"] = p.uid
         if self.library:
-            data["name"]=self.library_rows.get(p.name,{}).get("name","")
+            row=self.library_rows.get(p.name,{})
+            data["name"]=row.get("name","")
+            if row:
+                data["groupId"]=row["groupId"]
         with p.lock:
             archives,tracked = dict(p.archives),dict(p.tracked)
             data["partialHistory"] = p.partial_history
@@ -2613,8 +3029,33 @@ def attachment(name):
             "\"; filename*=UTF-8''"+quote(name,safe="")}
 
 
-def library_bundle(app, ids, versions, mode):
-    library_ids(ids)
+def library_bundle(app, ids, versions, mode, *, groups=None):
+    extra=[]
+    if groups is not None:
+        library_ids(groups)
+        if ids or versions or len(groups)>ZIP_COUNT:
+            raise Problem(400,"一次最多选择 30 个项目，请勿混合选择文稿")
+        ids,versions=[],[]
+        with app.lock:
+            for gid in groups:
+                group=app.library_groups.get(gid)
+                if not group or not group["available"]:
+                    raise Problem(404,"项目不可用，请刷新")
+                for ident in group["ids"]:
+                    project=app.projects.get(ident)
+                    if project and (pdfs:=project.index.data["pdfs"]):
+                        ids.append(ident)
+                        versions.append(pdfs[0]["v"])
+                if mode=="figures":
+                    for f in app.library_assets.get(gid,{}).values():
+                        if f["kind"]=="image":
+                            extra.append((gid,group["name"],f))
+        if not ids and not extra:
+            raise Problem(409,"所选项目暂无可下载的 PDF 或插图")
+        if len(extra)>PROJECT_FILE_LIMIT:
+            raise Problem(413,"独立插图过多，请减少选择的项目")
+    else:
+        library_ids(ids)
     if len(ids)>ZIP_COUNT:
         raise Problem(413,f"一次最多打包 {ZIP_COUNT} 篇论文")
     if mode not in ("pdf","figures") or (versions and len(ids)!=len(versions)):
@@ -2630,7 +3071,7 @@ def library_bundle(app, ids, versions, mode):
         if "_word" in item:
             z.writestr(path,word_picture(p.root,item)[0])
             return
-        fp,_=open_figure(p.root,item)
+        fp,_=open_figure(p.root,item,strict=isinstance(p,DirectoryIndex) or p.discovered)
         with fp:
             if version(os.fstat(fp.fileno()))!=item["v"]:
                 raise Problem(412,"文件已更新，请刷新后重新下载")
@@ -2682,7 +3123,17 @@ def library_bundle(app, ids, versions, mode):
                     z.writestr(base+"图表目录.txt",index)
             if not p.active or app.project(ident) is not p:
                 raise Problem(412,"项目已更换，请刷新后重试")
-    filename=title if len(ids)==1 else "texview-"+str(len(ids))
+        for j,(gid,name,item) in enumerate(extra,1):
+            folder,current=app.collection_asset(gid,item["id"])
+            if current["v"]!=item["v"]:
+                raise Problem(412,"项目已更新，请刷新后重试")
+            file=Path(item["path"])
+            dest=f"figures/{j:04d}-"+portable_name(name)+"-"+portable_name(file.stem)+file.suffix.lower()
+            write_asset(z,folder,item,dest)
+    if groups is not None:
+        filename=portable_name(group["name"]) if len(groups)==1 else "texview-"+str(len(groups))
+    else:
+        filename=title if len(ids)==1 else "texview-"+str(len(ids))
     return out,filename+("-figures" if mode=="figures" else "")+".zip"
 
 
@@ -2775,7 +3226,7 @@ class H(BaseHTTPRequestHandler):
                 return self.send(412, b"File has changed")
             if status == 200 and self.headers.get("If-None-Match") == etag:
                 return self.send(304, headers=headers)
-            if ctype == MIMES[".pdf"]:
+            if ctype in FIGURE_MIME.values():
                 headers["Accept-Ranges"] = "bytes"
                 if self.headers.get("If-Range", etag) == etag:
                     try:
@@ -2935,13 +3386,24 @@ class H(BaseHTTPRequestHandler):
             return self.js({**self.app.library_view(), "csrf": self.session.csrf,
                             "organize": caps["organize"], "site": self.app.args.site,
                             "canOrganize": bool(self.app.auth.organizer)})
+        if caps["library"] and path=="/api/project":
+            return self.js(self.app.library_view(value("id")))
+        if caps["library"] and path=="/api/project/file":
+            folder,item=self.app.collection_asset(value("project"),value("id"))
+            if value("v") and value("v")!=item["v"]:
+                raise Problem(412,"文件已更新，请刷新")
+            if item["kind"]=="image":
+                fp,mime=open_figure(folder.root,item,strict=True)
+                return self.file(fp,mime,want_version=item["v"])
+            with strict_project_file(folder.root,item["path"]) as stream:
+                return self.js(project_text(stream,item))
         if caps["library"] and path=="/api/download":
             p=self.app.project(value("p"))
             pdf=next(iter(p.index.data["pdfs"]),None)
             row=self.app.library_rows.get(p.name)
             if not pdf or not row:
                 raise Problem(404,"论文暂不可下载")
-            fp,mime=open_figure(p.root,{**pdf,"kind":"pdf"})
+            fp,mime=open_figure(p.root,{**pdf,"kind":"pdf"},strict=p.discovered)
             return self.file(fp,mime,want_version=value("v") or pdf["v"],
                              download=portable_name(row["name"])+".pdf")
         if caps["library"] and path=="/api/bundle":
@@ -2949,7 +3411,9 @@ class H(BaseHTTPRequestHandler):
                 raise Problem(429,"正在打包其他论文，请稍后重试")
             try:
                 versions=value("v").split(",") if value("v") else []
-                stream,name=library_bundle(self.app,value("ids").split(","),versions,value("mode") or "figures")
+                ids=value("ids").split(",") if value("ids") else []
+                groups=value("projects").split(",") if "projects" in qs else None
+                stream,name=library_bundle(self.app,ids,versions,value("mode") or "figures",groups=groups)
                 with stream,stream.getbuffer() as data:
                     return self.send(200,data,"application/zip",attachment(name))
             finally:
@@ -3023,7 +3487,7 @@ class H(BaseHTTPRequestHandler):
                     item=next((x for x in p.index.data["pdfs"] if x["path"]==rel),None)
                     if not item:
                         raise Problem(404,"文稿不存在")
-                    fp,mime=open_figure(p.root,{**item,"kind":"pdf"})
+                    fp,mime=open_figure(p.root,{**item,"kind":"pdf"},strict=p.discovered)
                     return self.file(fp,mime,want_version=value("v") or item["v"])
                 return self.file(open_local(p.root, rel, allowed={".pdf"}), MIMES[".pdf"],
                                  want_version=value("v"))
@@ -3387,7 +3851,8 @@ def options(argv=None):
     ap.add_argument("--extra-arg",dest="extra_args",action="append",help="如 --extra-arg=-synctex=1")
     ap.add_argument("--pdf",metavar="PATH",help="preview / add 指定项目内的实际 PDF，如 build/final.pdf")
     ap.add_argument("--docx",metavar="PATH",help="add 读取 Word 题注及内嵌插图，正文仍由指定或同名 PDF 提供")
-    ap.add_argument("--name",help="add 项目在首页的显示名称")
+    ap.add_argument("--name",help="add 的文稿名，或 add --project 的项目名")
+    ap.add_argument("--project",action="store_true",help="按项目目录登记可预览内容，或按项目列出、收藏与归档")
     ap.add_argument("--site",action="store_true",help="library 按受保护的 site.toml 配置启动常驻私人站点")
     ap.add_argument("--organize",action="store_true",help="library 在本机或 SSH 中允许收藏、重命名和可恢复归档")
     focus=ap.add_mutually_exclusive_group()
@@ -3430,6 +3895,8 @@ def options(argv=None):
         args.quiet_start = True
     if args.organize and not library:
         ap.error("--organize 仅用于 library")
+    if args.project and (not catalog or args.cmd=="remove"):
+        ap.error("--project 仅用于 add、projects、archive、restore、star、unstar")
     if args.cmd!="add" and (args.docx is not None or args.name is not None):
         ap.error("--docx、--name 仅用于 add")
     if library or catalog:
@@ -3447,6 +3914,8 @@ def options(argv=None):
                 ap.error("项目登记命令只操作当前用户的清单，不启动服务")
             if args.cmd=="add":
                 args.dirs=args.dirs or ["."]
+                if args.project and (args.pdf or args.output_dir) and not (args.main or args.docx):
+                    ap.error("add DIR --project 默认发现目录中的 PDF。指定输出时请同时指定 --main 或 --docx")
                 if (len(args.dirs)!=1 or (args.pdf and args.output_dir) or (args.docx and args.output_dir)
                         or any(x=="" for x in (args.main,args.pdf,args.docx))):
                     ap.error("add DIR [--main 论文.tex | --docx 稿件.docx] [--pdf 输出.pdf] [--name 名称]")
@@ -3627,7 +4096,8 @@ class Control:
         if include_url and self.app.auth.token:
             url += "?" + urlencode({"token":self.app.auth.token})
         return {"protocol":"texview/2","id":self.app.identity,"port":self.port,"pid":os.getpid(),
-                "url":url,"projects":len(projects),"mains":sum(len(p.index.data["mains"]) for p in projects),
+                "url":url,"projects":len(self.app.library_groups) if self.app.library else len(projects),
+                "mains":sum(len(p.index.data["mains"]) for p in projects),
                 "build":self.app.args.build,"track_pdf":self.app.args.track_pdf,"token":bool(self.app.auth.token),
                 "bind":self.app.args.bind,"pdf_only":self.app.args.pdf_only,"managed":self.managed,
                 **({"library":True,"organize":self.app.args.organize} if self.app.library else {}),

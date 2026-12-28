@@ -5,6 +5,7 @@ import {Reader,loadPDF} from "./reader.js";
 import {desktop} from "./desk.js";
 import {illustrations} from "./figures.js";
 import {reading} from "./reading.js";
+import {rememberPDF} from "./shelf-state.js";
 import {workbench} from "./workbench.js";
 
 initIcons();
@@ -28,6 +29,13 @@ const savedFolderState={};
 const groupLimits=new Map();
 let fileFilter="";
 let currentRequest,generation=0,searchTimer,pollTimer,projectPreference;
+
+function recordVisiblePDF(){
+  if(!app.caps.library||document.hidden||app.mode!=="pdf"||!reader.file||reader.node.hidden)return;
+  const subject=app.data.mains?.find(m=>m.path===app.main)||app.data.pdfs?.find(f=>f.path===app.pdf);
+  // A version downloaded in a background tab hasn't been read yet.
+  if(subject&&reader.key==="read:"+subject.docId)rememberPDF(app.project,subject.docId,app.version,reader.sheets.length);
+}
 
 function position(anchor,count){
   if(document.activeElement!==$("page"))$("page").value=anchor.page;
@@ -107,6 +115,8 @@ function status(){
   const m=app.data.mains?.find(x=>x.path===app.main);
   const [msg,c]=badge(m);
   const waiting=app.caps.preview&&reader.file&&app.mode==="pdf"&&!app.data.pdfs?.length;
+  $("pageLink").hidden=!app.caps.library||app.mode!=="pdf"||!reader.file||waiting;
+  $("siblingList").hidden=!app.caps.library||!app.data.groupId;
   $("fresh").hidden=!(msg||waiting);
   $("fresh").className="badge "+c;
   $("fresh").textContent=app.caps.preview&&msg==="已过期"?"待重新编译":msg;
@@ -324,10 +334,7 @@ async function openDocument(main,path,force=false){
     setReading(true);
     updateThumbs();status();tree();
     document.title=(app.data.name||base(path))+" · texview";
-    if(app.caps.library&&!updating){
-      const last=store("recentPapers");
-      store("recentPapers",[app.project,...(Array.isArray(last)?last:[]).filter(id=>id!==app.project)].slice(0,30));
-    }
+    recordVisiblePDF();
     if(updating){
       app.previous?.close();
       app.previous=older;
@@ -357,6 +364,8 @@ async function selectProject(p){
   $("projects").value=p;
   tree();status();showTab("files");closeDrawer();
   if(!p&&app.caps.library){
+    $("libraryHome").href="/";$("libraryHome").title="返回项目库";
+    $("libraryHome").querySelector("span").textContent="项目库";
     empty("这篇论文暂时不可用","项目可能已移除或目录发生变化。请让 Agent 核实后重新加入。",
       button("返回项目库",()=>location.assign("/"),"primary","files"));
     return;
@@ -370,6 +379,11 @@ async function loadIndex(){
   if(g!==generation)return;
   if(pauseForNote(true))return;
   app.data=d;
+  if(app.caps.library&&d.groupId){
+    $("libraryHome").href="/#project="+d.groupId;
+    $("libraryHome").title="返回所属项目";
+    $("libraryHome").querySelector("span").textContent="返回项目";
+  }
   if(d.name)document.title=d.name+" · texview";
   if(d.scanning){tree();app.last="";return;}
   tree();status();
@@ -442,7 +456,7 @@ $("modal").addEventListener("close",()=>{
   if(app.deferRefresh){app.deferRefresh=false;poll(true)}
 });
 window.addEventListener("online",()=>poll(true));
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){recordVisiblePDF();poll()}});
 function search(preserve=false,direct=false){
   const reader=current();
   if(!reader.file)return;

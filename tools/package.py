@@ -89,7 +89,7 @@ def skill_zip(tmp,path):
         if p.is_file():
             check((skill/p.relative_to(source)).read_bytes()==p.read_bytes(),"技能包读取失败")
     check((skill/"scripts/static/figures.js").is_file(),"缺少图表阅读器")
-    for name in ("library.html","library.js","library.css"):
+    for name in ("library.html","library.js","library.css","project.js","project.css","parallel.js","parallel.css","shelf-state.js","shelf-search.js"):
         check((skill/"scripts/static"/name).is_file(),"缺少项目库 "+name)
     env={**os.environ,"TEXVIEW_HOME":str(tmp/"config"),"PYTHONDONTWRITEBYTECODE":"1"}
     cmd=[sys.executable,"-B",str(skill/"scripts/texview.py"),"list",".","--json"]
@@ -101,6 +101,10 @@ def skill_zip(tmp,path):
     rows=json.loads(subprocess.check_output([*entry,"projects","--json"],env=env,cwd=work))
     check(len(rows)==1 and rows[0]["id"]==item["id"] and rows[0]["main"]=="main.tex",
           "独立技能无法登记和读取论文")
+    group=json.loads(subprocess.check_output([*entry,"add",".","--project","--main","main.tex","--json"],env=env,cwd=work))
+    projects=json.loads(subprocess.check_output([*entry,"projects","--project","--json"],env=env,cwd=work))
+    check(len(projects)==1 and group["project_id"]==projects[0]["id"] and group["paper_id"]==item["id"]
+          and group["href"]==item["project_href"],"技能未将同目录内容合并到原项目")
 
 def validate_release(source,tmp,server):
     for doc in (source/"SKILL.md",source/"README.md",source/"client"/"README.md"):

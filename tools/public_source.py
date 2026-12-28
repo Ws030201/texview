@@ -25,16 +25,19 @@ FILES = {
         gallery-mobile.png gallery.png library-add.png library-dark.png library-grid.png
         library-mobile.png library.png login-dark.png login-mobile.png login-ssh.png login-token.png
         mobile.png note-mobile.png paper-mobile.png paper.png private-site.png private-organize.png
+        project.png project-mobile.png project-figure.png project-csv.png project-figure-mobile.png
+        project-parallel.png project-parallel-mobile.png library-search.png
         reader.png versions.png
     """,
     "scripts/static": """
         app.js common.js compare.js compat.mjs delta.js desk.js diagnostics.js diff.js feedback.js
-        figures.css figures.js index.html library.css library.html library.js login.html mark.svg
+        figures.css figures.js index.html library.css library.html library.js project.css project.js login.html mark.svg
+        parallel.js parallel.css shelf-state.js shelf-search.js
         navigation.js paper-layout.js reader.js reading.css reading.js records.js review.js start.js
         style.css text-search.js vendor/pdfjs/SHA256SUMS workbench.js worker.mjs
     """,
     "tests": """
-        support.py test_build.py test_core.py test_external.py test_installer.py test_library.py
+        support.py test_build.py test_collections.py test_core.py test_external.py test_installer.py test_library.py
         test_login.py test_management.py test_preview.py test_project_session.py test_site.py test_tracking.py
     """,
     "tools": """

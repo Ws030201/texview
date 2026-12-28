@@ -54,7 +54,7 @@ export async function copyText(app,value,message){
     else{
       const area=el("textarea","copy-buffer");
       area.value=value;
-      const parent=$("modal").open?$("modalBody"):document.body;
+      const parent=$("modal")?.open?$("modalBody"):document.body;
       parent.append(area);area.focus();area.select();
       try{if(!document.execCommand("copy"))throw new Error()}finally{area.remove()}
     }

@@ -122,3 +122,12 @@ body:has(#modal[open]) #selectionNote{display:none}
 @media(max-width:365px){
   .library-reader #top #theme{display:none}
 }
+#siblingList{color:var(--muted);width:27px;height:32px}
+#siblingList .icon{width:16px}
+@media(max-width:1180px){.library-reader #pageLink{display:none}}
+@media(max-width:920px){.library-reader #siblingList{display:none}}
+#modal:has(.command-list) #modalTitle{
+  max-width:calc(100% - 40px);white-space:nowrap;text-overflow:ellipsis;overflow:hidden
+}
+#modal:has(.command-list) #modalBody{grid-template-columns:minmax(0,1fr)}
+#modal .command-list{grid-template-columns:minmax(0,1fr)}

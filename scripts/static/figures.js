@@ -9,7 +9,7 @@ const heading=f=>f.caption||base(f.path)||hint(f);
 const ordinal=i=>String(i+1).padStart(2,"0");
 
 // Build previews only for visible cards. A gallery never opens every PDF at once.
-async function illustration(item,url,signal,large){
+export async function illustration(item,url,signal,large){
   if(item.kind==="pdf"){
     const controller=new AbortController();
     const abort=()=>controller.abort();

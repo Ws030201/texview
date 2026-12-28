@@ -97,6 +97,28 @@ def private_site(b,script):
                 b.wait("g('token')")
                 b.script("g('token').value=arguments[0];g('enter').click()",conf["organizer_token"])
                 b.wait("g('items')?.querySelector('.star[aria-pressed=true]')")
+                deep=b.script("return g('items').querySelector('.paperName').href")
+                assert deep.startswith(origin+"#project=")
+                b.script("g('account').click();g('details').querySelector('button.plain').click()")
+                b.wait("g('token')")
+                b.request("/url",{"url":deep+"&tab=papers"})
+                b.wait("g('token')")
+                b.script("g('token').value=arguments[0];g('enter').click()",conf["token"])
+                b.wait("g('projectSpace')?.querySelector('.paperCard') && g('shelfPage').hidden")
+                assert b.script("return location.href===arguments[0] && !document.cookie && !g('projectSpace').querySelector('.star')",deep+"&tab=papers")
+                b.wait("document.querySelectorAll('.paperCard').length===3 && document.querySelector('.openPair')")
+                assert b.script("""return new Set([...g('paperFilter').options].map(o=>o.textContent)).size===4
+                              && !document.querySelector('.paperCard .getPdf').hidden""")
+                b.script("document.querySelector('.openPair').click()")
+                b.wait("g('parallel').open && !g('pairLock').disabled && document.querySelectorAll('.sideDoc').length===2")
+                choice=b.script("""const f=document.querySelector('.sideDoc');
+                   const opt=[...f.options].find(o=>!o.disabled && !o.selected);
+                   f.value=opt.value;f.dispatchEvent(new Event('change'));return opt.value""")
+                b.wait("!g('pairLock').disabled && document.querySelector('.sideDoc').value==="+json.dumps(choice))
+                assert b.script("""return document.querySelectorAll('.pairReader canvas').length>0 &&
+                    document.querySelector('.sideDoc').value!==document.querySelectorAll('.sideDoc')[1].value""")
+                b.script("g('pairClose').click()")
+                print("PASS · reader-only comparison, duplicate titles and switching the active manuscript")
             else:
                 b.script("g('account').click()")
                 b.wait("g('organizerToken') && g('sheet').open")
@@ -245,6 +267,10 @@ def run(args):
         browser = Chromium if args.browser == "chromium" else Firefox
         with browser(tmp,args.screenshots).running() as b:
             token_page(b,tmp)
+            for filename,pages in (("draft.pdf","XYZ"),("translated.pdf","ABCD")):
+                path=tmp/filename
+                path.write_bytes(paged_pdf(pages))
+                tv.Library().register(tv.options(["add",str(path),"--name","Alternative manuscript"]))
             private_site(b,args.script.resolve(strict=True))
             if args.powershell:
                 web_session(b,args.powershell,args.script.resolve(strict=True))

@@ -34,6 +34,7 @@ export function label(b,t){
   return b;
 }
 export const icons={
+  command:"M9 9h6v6H9z M9 9V6a3 3 0 1 0-3 3h3 M15 9h3a3 3 0 1 0-3-3v3 M9 15H6a3 3 0 1 0 3 3v-3 M15 15v3a3 3 0 1 0 3-3h-3",
   library:"M4 4v16M8 4v16m4-16v16m3-15 4-1 3 15-4 1z",
   star:"m12 2.8 2.8 5.8 6.4.9-4.6 4.5 1.1 6.4L12 17.3l-5.7 3.1 1.1-6.4-4.6-4.5 6.4-.9z",
   archive:"M3 4h18v4H3z M5 8v12h14V8 M10 12h4",

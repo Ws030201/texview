@@ -210,6 +210,14 @@ class PrivateSite(unittest.TestCase):
         self.assertNotIn(app.auth.token,stdout.getvalue())
         self.assertNotIn(app.auth.organizer,stdout.getvalue())
         self.assertNotIn("token=",item["page_url"])
+        self.assertEqual(item["project_url"],item["site_url"]+"#project="+item["project_id"])
+        with contextlib.redirect_stdout(io.StringIO()) as stdout:
+            self.assertEqual(tv.main(["add",str(paper.parent),"--project","--main",paper.name,"--json"]),0)
+        grant=json.loads(stdout.getvalue())
+        self.assertEqual(grant["page_url"],item["project_url"])
+        self.assertEqual(grant["paper_url"],item["page_url"])
+        for secret in (app.auth.token,app.auth.organizer):
+            self.assertNotIn(secret,stdout.getvalue())
 
     def test_without_organizer_stays_read_only(self):
         app, client = self.create(False)

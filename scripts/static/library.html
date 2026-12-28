@@ -9,19 +9,22 @@
   <script src="/static/start.js"></script>
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/library.css">
+  <link rel="stylesheet" href="/static/project.css">
+  <link rel="stylesheet" href="/static/parallel.css">
   <script type="module" src="/static/library.js"></script>
 </head>
 <body class="library">
   <aside id="rail">
     <div class="brand"><img src="/static/mark.svg" width="34" height="34" alt=""><strong>texview</strong></div>
-    <button id="addPaper" data-icon="plus" class="primary">添加项目</button>
+    <button id="addPaper" data-icon="plus" class="primary" title="添加项目"><span>添加项目</span></button>
     <nav aria-label="项目分类">
-      <button data-filter="all" data-icon="files" aria-current="page">全部项目<small></small></button>
-      <button data-filter="starred" data-icon="star">已收藏<small></small></button>
-      <button data-filter="archived" data-icon="archive">已归档<small></small></button>
+      <button data-filter="all" data-icon="files" aria-current="page" title="全部项目"><span>全部项目</span><small></small></button>
+      <button data-filter="updates" data-icon="layers" title="有更新" hidden><span>有更新</span><small></small></button>
+      <button data-filter="starred" data-icon="star" title="已收藏"><span>已收藏</span><small></small></button>
+      <button data-filter="archived" data-icon="archive" title="已归档"><span>已归档</span><small></small></button>
     </nav>
     <section id="recents" hidden>
-      <h2>最近打开</h2>
+      <h2>最近项目</h2>
       <div id="recentList"></div>
     </section>
     <div class="grow"></div>
@@ -31,10 +34,12 @@
   </aside>
   <div id="workspace">
     <header id="bar">
+      <button id="navToggle" data-icon="menu" class="square" aria-controls="rail" title="收起侧栏"></button>
       <label id="lookup" data-icon="search">
         <input id="filter" type="search" aria-label="搜索项目或文件名" placeholder="搜索项目或文件名" autocomplete="off" maxlength="180">
-        <kbd id="keyHint">Ctrl K</kbd>
+        <kbd>/</kbd>
       </label>
+      <button id="quick" data-icon="command" title="快速打开项目或文稿 (Ctrl / ⌘ K)" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k"><span>快速打开</span><kbd id="keyHint">Ctrl K</kbd></button>
       <span class="grow"></span>
       <span id="connection" role="status"><i></i><span>正在连接</span></span>
       <button id="sync" data-icon="refresh" class="square" title="立即刷新"></button>
@@ -44,6 +49,8 @@
     <main>
       <div id="content">
         <div id="failure" role="alert" hidden></div>
+        <section id="projectSpace" aria-label="项目内容" hidden></section>
+        <div id="shelfPage">
         <section id="featured" aria-label="最近阅读" hidden></section>
         <div id="heading">
           <h1 id="headingText">全部项目</h1><span id="count"></span>
@@ -58,23 +65,25 @@
           </label>
           <div id="views" role="group" aria-label="视图">
             <button class="square" data-view="list" data-icon="list" title="列表视图"></button>
-            <button class="square" data-view="grid" data-icon="grid" title="封面视图"></button>
+            <button class="square" data-view="grid" data-icon="grid" title="卡片视图"></button>
           </div>
         </div>
         <div id="shelf" data-view="list">
           <div id="headings">
-            <label class="selectBox"><input id="selectAll" type="checkbox" aria-label="全选当前结果"></label>
+            <label class="selectBox" id="allCheck" title="全选当前结果"><input id="selectAll" type="checkbox" aria-label="全选当前结果"></label>
             <span class="colTitle">项目名称</span>
-            <span class="colStatus">状态</span><span class="colTime">PDF 更新</span><span class="colTools">操作</span>
+            <span class="colStatus">状态</span><span class="colTime">最近更新</span><span class="colTools">操作</span>
           </div>
           <div id="items"></div>
           <div id="emptyShelf" role="status"><p>正在载入项目…</p></div>
         </div>
         <div id="footerHint" hidden></div>
+        </div>
       </div>
     </main>
     <div id="batch" hidden role="region" aria-label="批量操作">
       <strong id="selected"></strong>
+      <button id="batchPair" data-icon="columns" hidden>对照阅读</button>
       <button id="batchPDF" data-icon="download">打包 PDF</button>
       <button id="batchAll" data-icon="package">含插图</button>
       <button id="batchMove"></button>
@@ -82,9 +91,55 @@
     </div>
   </div>
   <div id="options" hidden></div>
+  <dialog id="jump" aria-label="快速打开">
+    <header>
+      <span data-icon="search"></span>
+      <input id="jumpQuery" type="search" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="jumpResults" placeholder="搜索项目、文稿或操作…" aria-label="快速搜索" maxlength="180" autocomplete="off" spellcheck="false">
+      <button id="jumpClose" class="square" data-icon="close" title="关闭快速打开"></button>
+    </header>
+    <div id="jumpResults" role="listbox" aria-label="搜索结果"></div>
+    <div class="jumpHelp"><span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 打开</span><span><kbd>Esc</kbd> 关闭</span></div>
+  </dialog>
   <dialog id="sheet" aria-labelledby="sheetTitle">
     <header><strong id="sheetTitle"></strong><button class="square" id="cancel" data-icon="close" title="关闭"></button></header>
     <form id="details"></form>
+  </dialog>
+  <dialog id="parallel" aria-label="对照阅读">
+    <header>
+      <button id="pairClose" data-icon="left" title="关闭对照，返回项目 (Esc)"><span>返回项目</span></button>
+      <strong>对照阅读</strong>
+      <span id="pairProject"></span>
+      <div id="pairSwitch" role="group" aria-label="当前文稿"></div>
+      <div class="grow"></div>
+      <button class="square" id="pairSmaller" data-icon="minus" title="两侧缩小"></button>
+      <select id="pairZoom" aria-label="对照阅读缩放">
+        <option value="width">适宽</option>
+        <option value="page">适页</option>
+        <option value="body">正文</option>
+        <option value="0.75">75%</option>
+        <option value="1">100%</option>
+        <option value="1.25">125%</option>
+        <option value="1.5">150%</option>
+        <option value="2">200%</option>
+      </select>
+      <button class="square" id="pairLarger" data-icon="plus" title="两侧放大"></button>
+      <button id="pairSwap" data-icon="arrows" class="square" title="互换两侧"></button>
+      <button id="pairLock" data-icon="link" aria-pressed="true" title="按阅读进度联动。关闭后可分别调整位置，再开启可保持偏移。">同步滚动</button>
+    </header>
+    <div id="pairMessage" role="status" hidden></div>
+    <div id="pairBooks"></div>
+  </dialog>
+  <dialog id="assetPreview" aria-labelledby="assetHeading">
+    <header>
+      <strong id="assetHeading"></strong>
+      <span class="grow"></span>
+      <div id="assetActions"></div>
+      <button class="square" id="assetClose" data-icon="close" title="关闭预览"></button>
+    </header>
+    <div id="assetBody"></div>
+    <div id="assetCaption" aria-live="polite" hidden></div>
+    <nav id="assetStrip" aria-label="相邻插图" hidden></nav>
+    <div id="assetInfo"></div>
   </dialog>
   <div id="toast" role="status" hidden></div>
 </body>

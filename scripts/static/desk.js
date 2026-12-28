@@ -1,4 +1,6 @@
-import {$, el, store, label, button, clamp, icon} from "./common.js";
+import {$, el, store, label, button, clamp, icon, api, qs} from "./common.js";
+import {matchesTerms,paperOptions,paperPath} from "./shelf-state.js";
+import {copyText} from "./feedback.js";
 
 // Workstation layout and actions. The PDF reader owns zoom and scroll state.
 export function desktop(app,current){
@@ -42,15 +44,24 @@ export function desktop(app,current){
   $("exitFocus").onclick=()=>concentrate(false);
   app.unfocus=()=>concentrate(false);
   root.dataset.tint=store("tint")||"normal";
-  function commands(){
+  function copyPage(){
+    if(!app.caps.library||app.mode!=="pdf"||!app.reader.file)return;
+    const anchor=app.reader.current();
+    copyText(app,location.origin+paperPath(app.project,anchor),"已复制第 "+anchor.page+" 页链接，打开时仍需访问权限");
+  }
+  $("pageLink").onclick=copyPage;
+  function commands(onlyPapers=false){
     const field=el("input"),list=el("div","command-list");
-    field.type="search";field.placeholder="搜索文稿、项目或操作…";
+    field.type="search";field.placeholder=onlyPapers?"筛选本项目的文稿…":"搜索文稿、项目或操作…";
     field.setAttribute("aria-label",field.placeholder);
     field.autocomplete="off";
     const actions=[];
-    const add=(name,action,glyph,key="")=>actions.push({name,action,glyph,key});
+    const add=(name,action,glyph,key="",paper=false)=>{
+      if(!onlyPapers||paper)actions.push({name,action,glyph,key});
+    };
     function pane(name){app.openDrawer();app.showTab(name)}
     if(current().file&&!current().node.hidden){
+      if(!$("pageLink").hidden)add("复制本页链接",copyPage,"link");
       add("全文搜索",()=>$("find").click(),"search","Ctrl F");
       add(focused()?"退出专注":"专注阅读",()=>concentrate(!focused()),"expand","F");
       add("章节、缩略图与书签",()=>pane("thumbs"),"book");
@@ -73,10 +84,13 @@ export function desktop(app,current){
     add("切换亮暗主题",()=>$("theme").click(),"moon");
     add("会话与权限",()=>$("account").click(),"user");
     if(app.caps.manage)add("管理项目",()=>$("manage").click(),"folder");
-    for(const name of app.projects)if(name!==app.project)
+    if(app.caps.library&&app.data.groupId){
+      add("返回所属项目",()=>$("libraryHome").click(),"folder","",true);
+      if(!onlyPapers)add("切换项目内的文稿",()=>commands(true),"book");
+    }else for(const name of app.projects)if(name!==app.project)
       add("项目 · "+name,()=>app.selectProject(name),"folder");
-    for(const m of app.data.mains||[])add(m.path,()=>app.open(m,m.pdf),"code");
-    for(const f of app.data.pdfs||[])add(f.path,()=>app.open(null,f.path),"pdf");
+    if(!app.caps.library)for(const m of app.data.mains||[])add(m.path,()=>app.open(m,m.pdf),"code");
+    if(!app.caps.library)for(const f of app.data.pdfs||[])add(f.path,()=>app.open(null,f.path),"pdf");
     for(const f of [...app.data.sources||[],...app.data.docs||[]])add("源码 · "+f.path,()=>app.tools.source(f.path),"text");
     let results=[],index=0;
     function execute(a){
@@ -89,8 +103,9 @@ export function desktop(app,current){
       [...list.children].forEach((b,j)=>b.classList.toggle("selected",index===j));
       list.children[index]?.scrollIntoView({block:"nearest"});
     }
-    const redraw=()=>{
-      results=actions.filter(a=>a.name.toLowerCase().includes(field.value.trim().toLowerCase())).slice(0,80);
+    const redraw=(keep=false)=>{
+      const selected=keep?results[index]:null;
+      results=actions.filter(a=>matchesTerms(field.value.trim(),a.name)).slice(0,80);
       list.replaceChildren();
       for(const a of results){
         const b=button(a.name,()=>execute(a),"command-item",a.glyph);
@@ -98,17 +113,38 @@ export function desktop(app,current){
         list.append(b);
       }
       if(!results.length)list.append(el("p","hint","未找到匹配的文稿或操作。"));
-      show(0);
+      show(Math.max(0,results.indexOf(selected)));
     };
-    field.oninput=redraw;
+    field.oninput=()=>redraw();
     field.onkeydown=e=>{
       if(e.isComposing)return;
       if(e.key==="Enter"){e.preventDefault();execute(results[index])}
       if(["ArrowUp","ArrowDown"].includes(e.key)){e.preventDefault();show(index+(e.key==="ArrowDown"?1:-1))}
     };
-    app.modal("快速操作",field,list);redraw();field.focus();
+    app.modal(onlyPapers?"项目文稿":"快速操作",field,list);redraw();field.focus();
+    const group=app.data.groupId,id=app.project;
+    if(!app.caps.library||!group)return;
+    api("/api/project?"+qs({id:group})).then(data=>{
+      if(!field.isConnected||!$("modal").open||app.project!==id)return;
+      for(const item of paperOptions(data.items.filter(d=>d.pdf))){
+        if(item.id===id)continue;
+        add("打开 · "+item.title,()=>location.assign(paperPath(item.id)),"book","",true);
+        if(app.reader.file)add("对照 · "+item.title,()=>{
+          location.assign("/#"+qs({project:group,compare:id+","+item.id}));
+        },"columns","",true);
+      }
+      if(onlyPapers){
+        $("modalTitle").textContent=data.project.name;
+        if(!data.items.some(d=>d.id!==id&&d.pdf))
+          list.after(el("p","hint","当前项目只有这一份可阅读的 PDF。"));
+      }
+      redraw(true);
+    }).catch(()=>{
+      if(field.isConnected)list.after(el("p","hint","项目文稿暂时无法读取，请稍后重试。"));
+    });
   }
-  app.commands=commands;$("more").onclick=commands;
+  app.commands=commands;$("more").onclick=()=>commands();
+  $("siblingList").onclick=()=>commands(true);
   document.addEventListener("keydown",e=>{
     if($("modal").open || e.isComposing)return;
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();commands();return}
