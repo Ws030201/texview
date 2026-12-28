@@ -1,0 +1,41 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\title{Notes on a Small Experiment}
+\author{A. Researcher}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+We compare two estimates of the mean of a noisy signal. The example
+contains three pages for testing navigation, search and revision tracking.
+\end{abstract}
+\section{Motivation}
+A small experiment can reveal a large measurement error. In each trial
+we record a scalar observation $x_i$ and form the running mean
+\[
+  \overline{x}_n = \frac{1}{n}\sum_{i=1}^{n} x_i .
+\]
+Our aim is to see how quickly this estimate stabilizes as the sample grows.
+\subsection{Setup}
+We keep the instrument fixed during each run and take measurements
+at equal time intervals. Each observation has the same weight.
+\newpage
+\section{Observations}
+\input{observations}
+\begin{center}
+\begin{tabular}{rcc}
+\hline
+Samples & Estimate & Error \\
+\hline
+10  & 1.24 & 0.24 \\
+50  & 1.07 & 0.07 \\
+100 & 1.02 & 0.02 \\
+\hline
+\end{tabular}
+\end{center}
+\newpage
+\section{Conclusion}
+The estimate approaches one as the number of samples increases.
+A future experiment could repeat the same procedure with a second
+instrument to quantify systematic bias.
+\end{document}

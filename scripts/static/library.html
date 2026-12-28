@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>项目库 · texview</title>
+  <link rel="icon" href="/static/mark.svg" type="image/svg+xml">
+  <script src="/static/start.js"></script>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/library.css">
+  <script type="module" src="/static/library.js"></script>
+</head>
+<body class="library">
+  <aside id="rail">
+    <div class="brand"><img src="/static/mark.svg" width="34" height="34" alt=""><strong>texview</strong></div>
+    <button id="addPaper" data-icon="plus" class="primary">添加项目</button>
+    <nav aria-label="项目分类">
+      <button data-filter="all" data-icon="files" aria-current="page">全部项目<small></small></button>
+      <button data-filter="starred" data-icon="star">已收藏<small></small></button>
+      <button data-filter="archived" data-icon="archive">已归档<small></small></button>
+    </nav>
+    <section id="recents" hidden>
+      <h2>最近打开</h2>
+      <div id="recentList"></div>
+    </section>
+    <div class="grow"></div>
+    <div id="protection" data-icon="shield">
+      <div><strong>论文只读</strong><p id="rights">自动同步最新 PDF</p></div>
+    </div>
+  </aside>
+  <div id="workspace">
+    <header id="bar">
+      <label id="lookup" data-icon="search">
+        <input id="filter" type="search" aria-label="搜索项目或文件名" placeholder="搜索项目或文件名" autocomplete="off" maxlength="180">
+        <kbd id="keyHint">Ctrl K</kbd>
+      </label>
+      <span class="grow"></span>
+      <span id="connection" role="status"><i></i><span>正在连接</span></span>
+      <button id="sync" data-icon="refresh" class="square" title="立即刷新"></button>
+      <button id="appearance" class="square" title="切换主题"></button>
+      <button id="account" data-icon="user" class="square" title="访问权限与退出登录"></button>
+    </header>
+    <main>
+      <div id="content">
+        <div id="failure" role="alert" hidden></div>
+        <section id="featured" aria-label="最近阅读" hidden></section>
+        <div id="heading">
+          <h1 id="headingText">全部项目</h1><span id="count"></span>
+          <span class="grow"></span>
+          <label id="sortBox" data-icon="arrows">
+            <select id="sort" aria-label="排序">
+              <option value="updated">最近更新</option>
+              <option value="added">最近加入</option>
+              <option value="visited">最近打开</option>
+              <option value="name">项目名称</option>
+            </select>
+          </label>
+          <div id="views" role="group" aria-label="视图">
+            <button class="square" data-view="list" data-icon="list" title="列表视图"></button>
+            <button class="square" data-view="grid" data-icon="grid" title="封面视图"></button>
+          </div>
+        </div>
+        <div id="shelf" data-view="list">
+          <div id="headings">
+            <label class="selectBox"><input id="selectAll" type="checkbox" aria-label="全选当前结果"></label>
+            <span class="colTitle">项目名称</span>
+            <span class="colStatus">状态</span><span class="colTime">PDF 更新</span><span class="colTools">操作</span>
+          </div>
+          <div id="items"></div>
+          <div id="emptyShelf" role="status"><p>正在载入项目…</p></div>
+        </div>
+        <div id="footerHint" hidden></div>
+      </div>
+    </main>
+    <div id="batch" hidden role="region" aria-label="批量操作">
+      <strong id="selected"></strong>
+      <button id="batchPDF" data-icon="download">打包 PDF</button>
+      <button id="batchAll" data-icon="package">含插图</button>
+      <button id="batchMove"></button>
+      <button id="clear" data-icon="close" title="取消选择" class="square"></button>
+    </div>
+  </div>
+  <div id="options" hidden></div>
+  <dialog id="sheet" aria-labelledby="sheetTitle">
+    <header><strong id="sheetTitle"></strong><button class="square" id="cancel" data-icon="close" title="关闭"></button></header>
+    <form id="details"></form>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

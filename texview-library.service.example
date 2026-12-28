@@ -1,0 +1,18 @@
+[Unit]
+Description=texview private paper library
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/python3 -IB %h/.agents/skills/texview/scripts/texview.py library --site
+Environment=TEXVIEW_HOME=%h/.texview
+UMask=0077
+NoNewPrivileges=yes
+LimitCORE=0
+RestrictAddressFamilies=AF_INET AF_UNIX
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=20s
+
+[Install]
+WantedBy=default.target

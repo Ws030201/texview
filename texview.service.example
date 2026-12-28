@@ -1,0 +1,19 @@
+[Unit]
+Description=texview LAN paper viewer
+After=network.target
+ConditionPathExists=%h/.texview/config.toml
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -B %h/.agents/skills/texview/scripts/texview.py serve --require-projects --quiet-start
+Restart=on-failure
+RestartSec=8s
+TimeoutStopSec=20
+KillMode=mixed
+NoNewPrivileges=yes
+UMask=0077
+PrivateTmp=yes
+ProtectSystem=full
+
+[Install]
+WantedBy=default.target

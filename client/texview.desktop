@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=texview SSH
+Comment=Open the remote paper viewer in a local browser
+Exec=bash -c "exec bash \\"\\$(dirname \\"\\$1\\")/texview.sh\\"" texview %k
+Terminal=true
+Icon=accessories-document-viewer
+Categories=Office;Viewer;

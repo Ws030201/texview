@@ -1,0 +1,4 @@
+interface:
+  display_name: "texview · 论文项目库"
+  short_description: "让写作 Agent 将当前论文加入同一个项目首页，随时阅读最新 PDF 和图表，批量下载与归档"
+  default_prompt: "用 $texview 把当前论文加入我的项目库，确认 PDF 和图表是否可用。"

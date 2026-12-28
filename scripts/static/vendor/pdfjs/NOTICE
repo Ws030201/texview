@@ -1,0 +1,8 @@
+Mozilla PDF.js 7.0.182 (fc0822a07), Copyright Mozilla Foundation
+https://github.com/mozilla/pdf.js
+Distributed under the Apache License, version 2.0. See LICENSE.
+This offline subset is taken from Mozilla Firefox 162.0 (Linux, revision 9322),
+omni.ja / chrome/pdfjs/content/{build,web}. No server-side runtime downloads.
+Character maps and fonts have separate notices in cmaps/ and standard_fonts/.
+The local transport and browser compatibility module are maintained by texview.
+The packaged Mozilla modules are unmodified.
