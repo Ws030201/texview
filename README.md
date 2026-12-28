@@ -25,7 +25,7 @@ cd texview
 python3 -I -B texview.py demo
 ```
 
-Open the private address printed in the terminal **on that computer**. Select **Urban rivers** and try **Compare both**, or open a chart. The demo runs on a free loopback port, uses three temporary projects and cleans up on Ctrl+C. On a remote server, use the [connection guide](docs/quickstart.md) instead.
+Open the private address printed in the terminal **on that computer**. Use the globe to switch between English and 简体中文 at any time. Select **Urban rivers** and try **Compare both**, or open a chart. The demo runs on a free loopback port, uses three temporary projects and cleans up on Ctrl+C. On a remote server, use the [connection guide](docs/quickstart.md) instead.
 
 ## Choose the skill that fits your workflow
 
@@ -75,9 +75,19 @@ If your library is already running, refresh it. Otherwise, on the reader's Linux
 - **Compare two papers.** Select A and then B, even across filters. Scroll together or independently. The mobile switch shows both names. [See side by side](docs/demo-compare.png).
 - **Review several edits together.** Confirm a version in your browser. Compare it with later builds when snapshots are available. Select changed pages, add feedback and copy a Markdown checklist for the agent. [Review workflow](docs/quickstart.md).
 - **Keep control of exports.** Download one PDF or review the exact ZIP manifest before downloading selected papers and figures. A changed file prompts a fresh check. Archiving a project is reversible and leaves the original files in place.
-- **Stay on the same page.** Search text, use thumbnails, bookmarks and column view. Switch languages from the library or account menu. Some compiler, server and system messages retain their original language.
+- **Stay on the same page.** Switch languages during a search, a side-by-side comparison or a reading session. Your PDF, page and zoom stay in place. Manuscripts, comments and compiler output keep their original language.
 
 <p align="center"><img src="docs/demo-project-mobile.png" width="31%" alt="Project on a narrow screen"> &nbsp; <img src="docs/demo-reader-mobile.png" width="31%" alt="PDF fitted to a narrow screen"> &nbsp; <img src="docs/project-figure-mobile.png" width="31%" alt="Figure preview and filmstrip"></p>
+
+## Point to the detail your agent should change
+
+![Selecting the July dip in a plot and writing a high-priority note beside it](docs/demo-annotation.png)
+
+Open a figure and choose **Add note**, or press `R` over a PDF. Drag around a detail or tap once to pin it. **Save & add** keeps the same view for your next note. Press `N` to comment on a whole page.
+
+In **Review**, select the open notes you want to share and choose **Copy list**. Paste the Markdown into your writing agent. It includes the revision, figure or page and the marked coordinates. You can download a marked PNG separately. Notes stay in this browser and marked images are created only on request.
+
+[See the review list](docs/demo-feedback.png) · [Annotate on a phone](docs/demo-figure-mobile.png) · [What gets shared](docs/quickstart.md#mark-a-figure-or-page)
 
 ## Run privately
 

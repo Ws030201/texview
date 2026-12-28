@@ -1,6 +1,6 @@
-// Translate only application-owned literals. Never rewrite paper names, notes,
-// file paths, PDF text, log output or anything rendered after initialization.
-export const english=globalThis.document?.documentElement?.lang==="en";
+// Store bindings to the original UI only. A project name, note, caption or PDF
+// may be identical to a translated label and must always remain untouched.
+export let english=globalThis.document?.documentElement?.lang==="en";
 const copy={
   // chrome
   "项目库 · texview": "Library · texview",
@@ -825,6 +825,169 @@ const copy={
   "本机记录": "Local history",
   "文中意见 · ": "Comments · ",
   "编辑此条意见": "Edit this comment",
+  "框选": "Mark area",
+  "框选页面区域 (R)": "Mark a page area (R)",
+  "在页面上拖动框选或点按标记": "Drag to mark an area or tap to pin a point",
+  "丢弃草稿": "Discard draft",
+  "仅复制这条意见": "Copy just this note",
+  "以前版本的意见，仅供回看，不计入本次清单。": "Notes from earlier versions are excluded from this list.",
+  "优先": "Priority",
+  "优先处理": "High priority",
+  "例如，放大纵轴单位，把图例移到绘图区外。": "For example, enlarge the y-axis labels and move the legend outside the plot.",
+  "全部": "All",
+  "原图区域": "Image",
+  "原文「": "Quote “",
+  "原版本不可预览，已保留之前的标记位置。": "This version is unavailable. The original marker has been preserved.",
+  "图文件已更新，为避免错位，旧标记已隐藏。": "This figure has changed. The previous marker is hidden.",
+  "图文件页码 ": "Figure file, page ",
+  "图版本 ": "Figure revision ",
+  "已处理": "Resolved",
+  "已恢复本次阅读的草稿": "Recovered your draft",
+  "已移除意见": "Note removed",
+  "当前无法显示原图。仍可填写意见。": "Preview unavailable. You can still write a note.",
+  "待处理": "Open",
+  "意见": "Notes",
+  "意见类型（可选）": "Note category (optional)",
+  "拖动框选或点按标记。方向键移动，按住 Shift 调整大小。": "Drag or tap to mark. Move with arrow keys. Hold Shift to resize.",
+  "拖动框选，点按标记": "Drag to select or tap to pin",
+  "拖动画面，再点手掌可继续标记": "Drag to pan. Tap the hand to annotate again.",
+  "整张图表": "Entire figure",
+  "本页": "Whole page",
+  "查看所有意见": "View notes",
+  "标为已处理": "Resolve",
+  "正文节选": "Page excerpt",
+  "此筛选下没有意见。": "No matching notes.",
+  "清除标记": "Clear mark",
+  "移动画面": "Pan image",
+  "筛选意见": "Filter notes",
+  "重新打开": "Reopen",
+  "页面区域": "Page area",
+  "（左上为原点）": " (origin at top left)",
+  "文字": "Wording",
+  "排版": "Layout",
+  "标注": "Labels",
+  "配色": "Colors",
+  "论证": "Logic",
+  "CSV 格式无效或单元格过长": "Invalid CSV or an unusually long cell.",
+  "Range 无效": "Invalid byte range.",
+  "Word 插图格式不匹配": "The Word illustration does not match its file type.",
+  "latexdiff 未能生成修订稿，请检查日志": "latexdiff failed to produce a revision. Check the log.",
+  "一次最多选择 30 个项目，请勿混合选择文稿": "Choose up to 30 projects. Select individual papers separately.",
+  "下载参数无效": "Invalid download options.",
+  "下载清单已变化，请重新核对后下载": "The file list changed. Review it again before downloading.",
+  "不同主稿输出路径冲突，请单独指定 main": "Multiple manuscripts share an output path. Set main explicitly.",
+  "不支持该传输方式": "Unsupported transfer method.",
+  "不支持预览此编码或二进制内容": "This encoding or binary format cannot be previewed.",
+  "主稿不存在": "Manuscript not found.",
+  "主稿正在构建，请稍后生成修订稿": "Wait for the current build before creating a revision.",
+  "任务已取消": "Task cancelled.",
+  "修订目标应存在于当前项目中": "Choose a revision target in the current project.",
+  "修订稿仅支持 TeX": "Revisions are only available for TeX.",
+  "历史版本仅支持 .tex 文件": "History is only available for .tex files.",
+  "发布目标无效或已存在": "The publish destination is invalid or already exists.",
+  "口令错误": "Incorrect passcode.",
+  "只允许发布 PDF": "Only PDFs can be published.",
+  "只能构建已发现的主稿": "Choose a manuscript detected in this project.",
+  "命令输出超过上限": "Command output exceeded the size limit.",
+  "图表已更新，请重新打开": "This figure changed. Reopen it to see the update.",
+  "地址不存在": "Address not found.",
+  "地址无效": "Invalid address.",
+  "已停止跟踪": "Tracking stopped.",
+  "当前链接仅分享 PDF": "This link only includes the PDF.",
+  "所选右侧文件未参与当前主稿编译，无法生成修订稿": "The file on the right was not used to build this manuscript. A revision cannot be generated.",
+  "所选论文中有暂时无法下载的 PDF": "Some selected PDFs are unavailable for download.",
+  "所选项目暂无可下载的 PDF 或插图": "No PDFs or figures are available for the selected projects.",
+  "打包上限为 128 MB，请减少选择的项目或单独下载 PDF": "ZIP files are limited to 128 MB. Choose fewer projects or download PDFs individually.",
+  "找不到对应插图": "Figure not found.",
+  "拒绝向符号链接或根目录外发布 PDF": "Choose a real PDF destination inside the project root.",
+  "拒绝跨站操作": "Cross-site request denied.",
+  "提交 ID 无效": "Invalid commit ID.",
+  "提交分页无效": "Invalid commit page.",
+  "插图不可预览": "This figure cannot be previewed.",
+  "插图内容与格式不匹配": "The figure does not match its file type.",
+  "整理口令不正确，请重试": "Incorrect organizer passcode. Try again.",
+  "文件不存在": "File not found.",
+  "文件仍在变化": "The file is still changing.",
+  "文件写入中，请稍后下载": "The file is being written. Download it again shortly.",
+  "文件尚未写入完整的 PDF": "The PDF is incomplete.",
+  "文件已改变或超过快照大小上限": "The file changed or exceeds the snapshot size limit.",
+  "文件已更新，请刷新": "The file changed. Refresh the page.",
+  "文件已更新，请刷新后重新下载": "The file changed. Refresh and download it again.",
+  "文件正在更新或跟踪已结束": "The file is being updated or tracking has stopped.",
+  "文件过大，请按章节选择更小的源文件": "File too large. Select a smaller chapter file.",
+  "文本超过预览上限，请缩小对比范围": "This text exceeds the preview limit. Compare smaller files.",
+  "文档正在更新": "The document is being updated.",
+  "文稿不存在": "Paper not found.",
+  "无效的目录授权": "Invalid directory permission.",
+  "无法拆分带标注的章节": "The annotated chapter could not be split.",
+  "暂时无法生成手机链接": "A mobile link is temporarily unavailable.",
+  "暂时无法读取 Word 插图": "Could not read the Word illustration.",
+  "未共享历史快照": "Snapshots are not shared.",
+  "未开启外部 PDF 跟踪": "External PDF tracking is off.",
+  "未找到主稿": "No manuscript found.",
+  "未找到主稿中的文档起始标记": "Document start marker missing from the manuscript.",
+  "未找到该 Git 版本或文件，或仓库不可读": "Git revision or file not found, or the repository is unreadable.",
+  "未知的源码版本": "Unknown source revision.",
+  "未知的项目操作": "Unknown project action.",
+  "构建已取消": "Build cancelled.",
+  "构建目录超过扫描上限，请缩小项目范围": "Build directory exceeds the scan limit. Choose a smaller project.",
+  "构建队列已满": "The build queue is full.",
+  "栏位无效": "Invalid column.",
+  "正在打包其他论文，请稍后重试": "Another download is being prepared. Try again shortly.",
+  "此功能尚未启用": "This feature is disabled.",
+  "此网站不允许切换整理权限": "This site does not allow organizer access.",
+  "此链接仅分享 PDF": "This link shares the PDF only.",
+  "版本不存在": "Version not found.",
+  "版本元数据无效": "Invalid version metadata.",
+  "独立插图过多，请减少选择的项目": "Too many standalone images. Choose fewer projects.",
+  "论文已更新，请刷新后重试": "The paper changed. Refresh and try again.",
+  "论文暂不可下载": "This paper cannot be downloaded right now.",
+  "请使用授权目录内的实际子目录": "Select a real subdirectory of an authorized folder.",
+  "请使用网站的局域网地址": "Use the site’s local network address.",
+  "请先选择有效的项目": "Select a valid project first.",
+  "请勿重复指定请求参数": "Remove duplicate request parameters.",
+  "请在项目库中重新登录": "Sign in again from the library.",
+  "请求参数无效": "Invalid request parameters.",
+  "请求无效": "Invalid request.",
+  "请求校验失败": "Request verification failed.",
+  "请求过大": "Request too large.",
+  "请选择两个 TeX 源码版本": "Choose two versions of the TeX source.",
+  "请选择两个文本文件": "Choose two text files.",
+  "请选择两份主稿或两份章节文件": "Select two manuscripts or two chapter files.",
+  "读取 Git 历史超时": "Git history timed out.",
+  "需要 --allow-git": "Enable Git with --allow-git.",
+  "需要 JSON": "JSON required.",
+  "需要位于项目根目录内的 Git 仓库": "A Git repository inside the project root is required.",
+  "需要有效的访问口令": "A valid access passcode is required.",
+  "需要管理权限": "Administrator access required.",
+  "页内位置无效": "Invalid page position.",
+  "页码无效": "Invalid page number.",
+  "项目不可用，请刷新": "Project unavailable. Refresh the page.",
+  "项目不存在": "Project not found.",
+  "项目不存在或已移除": "Project not found or removed.",
+  "项目名无效": "Invalid project name.",
+  "项目名称需要 1 至 120 个可见字符": "Enter a name with 1 to 120 visible characters.",
+  "项目已更换，请刷新后重试": "The project was replaced. Refresh and try again.",
+  "项目已更新，请刷新后重试": "The project changed. Refresh and try again.",
+  "项目已移除，请刷新": "The project was removed. Refresh the page.",
+  "项目库不支持此操作": "This action is unavailable in the library.",
+  "项目库写入失败，请检查权限和磁盘空间": "Could not save the library. Check permissions and free disk space.",
+  "项目库暂不可读，请让 Agent 检查清单格式和权限": "The library is unavailable. Ask your agent to check its format and permissions.",
+  "项目文件不可用": "Project file unavailable.",
+  "项目正在关闭": "This project is closing.",
+  "项目目录已更换或不可用": "The project directory was replaced or is unavailable.",
+  "项目路径已更改，请重新选择目录": "The project path changed. Choose the folder again.",
+  "项目输入超过 512 MiB，请缩小构建根目录": "Build input exceeds 512 MiB. Choose a smaller project root.",
+  "一次最多打包 30 篇论文": "Choose up to 30 papers per download.",
+  "本次已保存 ": "Saved in this session · ",
+  " 条，可继续标记。": ". Mark another spot.",
+  "保存并继续": "Save & add",
+  "框选页面区域": "Mark a page area",
+  "标记图": "PNG",
+  "下载标记附近的画面为 PNG（含周边内容）": "Download a PNG of the mark and surrounding area",
+  "无法生成标记图，请重新打开后再试。": "Could not export the PNG. Reopen this view and try again.",
+  "图文件已更换，已从清单排除。": "The figure changed. Excluded from the list.",
+  "插图已更新": "The illustration has been updated.",
   // other
   "关闭提示": "Dismiss",
   "。": ".",
@@ -834,29 +997,83 @@ export const T=text=>english&&Object.hasOwn(copy,text)?copy[text]:text;
 export const pageCount=n=>english?n+(n===1?" page":" pages"):n+" 页";
 export const countText=(n,label)=>n+" "+(english&&n===1?T(label).replace(/s$/,""):T(label));
 
-export function localizePage(){
-  if(!english)return;
-  document.title=T(document.title);
-  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
-  while(walker.nextNode()){
-    const text=walker.currentNode,raw=text.nodeValue.trim();
-    if(raw&&Object.hasOwn(copy,raw))text.nodeValue=text.nodeValue.replace(raw,()=>T(raw));
+// Named labels evaluated at use time, even if their module loaded in another language.
+export function labels(entries){
+  const result=Object.create(null);
+  for(const [key,source] of Object.entries(entries)){
+    Object.defineProperty(result,key,{enumerable:true,get:()=>T(source)});
   }
-  const sort=document.getElementById("sort");
-  if(sort)for(const item of sort.options){
-    item.textContent=({updated:"Updated",added:"Added",visited:"Opened",name:"Name"})[item.value]||item.textContent;
+  return result;
+}
+const bindings=[];
+function translateChrome(){
+  for(const draw of bindings)draw();
+  for(const control of document.querySelectorAll("[data-language-switch]")){
+    const name=english?"切换为简体中文":"Switch to English";
+    control.title=name;
+    control.setAttribute("aria-label",name);
+    control.lang=english?"zh-CN":"en";
+    control.querySelector(".languageFull").textContent=english?"中文":"English";
+    control.querySelector(".languageShort").textContent=english?"中文":"EN";
+  }
+}
+
+export function localizePage(){
+  // Capture before application data arrives. Never scan the live document on a language change.
+  const initialTitle=document.title;
+  if(Object.hasOwn(copy,initialTitle))bindings.push(()=>{
+    if(document.title===initialTitle||document.title===copy[initialTitle])document.title=T(initialTitle);
+  });
+  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  const sortNames={updated:"Updated",added:"Added",visited:"Opened",name:"Name"};
+  while(walker.nextNode()){
+    const node=walker.currentNode,original=node.nodeValue,raw=original.trim();
+    if(!raw||!Object.hasOwn(copy,raw))continue;
+    const item=node.parentElement;
+    const translated=item.closest("#sort")?sortNames[item.value]:copy[raw];
+    bindings.push(()=>{
+      if(node.isConnected)node.nodeValue=english?original.replace(raw,()=>translated):original;
+    });
   }
   for(const field of ["title","aria-label","placeholder","alt"]){
     for(const node of document.querySelectorAll("["+field+"]")){
-      node.setAttribute(field,T(node.getAttribute(field)));
+      const original=node.getAttribute(field);
+      if(Object.hasOwn(copy,original))bindings.push(()=>{
+        if(node.isConnected)node.setAttribute(field,T(original));
+      });
     }
   }
+  for(const control of document.querySelectorAll("[data-language-switch]")){
+    control.addEventListener("click",toggleLanguage);
+  }
+  translateChrome();
+  window.addEventListener("storage",event=>{
+    if(event.key!=="texview.2.language")return;
+    try{
+      const language=JSON.parse(event.newValue);
+      if(language!=="en"&&language!=="zh-CN")return;
+      // A second tab must never interrupt a draft comment or an open download dialog.
+      if(document.querySelector("dialog[open]"))pending=language;
+      else applyLanguage(language);
+    }catch{}
+  });
+  document.addEventListener("close",()=>{
+    if(pending&&!document.querySelector("dialog[open]"))applyLanguage(pending);
+  },true);
 }
+
+let pending="";
+function applyLanguage(language){
+  pending="";
+  if(document.documentElement.lang===language)return;
+  english=language==="en";
+  document.documentElement.lang=language;
+  translateChrome();
+  document.dispatchEvent(new Event("texview:language"));
+}
+
 export function toggleLanguage(){
   const next=english?"zh-CN":"en";
   try{localStorage.setItem("texview.2.language",JSON.stringify(next))}catch{}
-  const url=new URL(location.href);
-  url.searchParams.set("lang",next);
-  url.searchParams.delete("token");url.searchParams.delete("ticket");
-  location.replace(url);
+  applyLanguage(next);
 }

@@ -274,6 +274,26 @@ batches is larger in the first half of the experiment.
     b.size(1400,926)
     b.script("g('assetActions').querySelector('[title=下一张]').click()")
     b.wait("g('assetBody').querySelector('img')")
+    # An independent PNG has no manuscript owner and must not borrow a paper's notes.
+    b.script("g('assetStrip').lastElementChild.click()")
+    b.wait("g('assetBody').querySelector('img') && g('assetInfo').innerText.includes('summary.png') && document.querySelector('.asset-comment')")
+    assert b.script("return !g('assetInfo').querySelector('.openContext') && document.querySelector('.asset-comments').hidden")
+    b.script("document.querySelector('.asset-comment').click()")
+    b.wait("g('commentText') && document.querySelector('.mark-frame canvas')")
+    b.script("""g('commentText').value='独立图表意见';g('commentText').dispatchEvent(new Event('input'));
+        document.querySelector('.mark-frame').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp'}));
+        g('saveComment').click()""")
+    b.wait("!g('modal').open && !document.querySelector('.asset-comments').hidden")
+    b.script("document.querySelector('.asset-comments').click()")
+    b.wait("document.querySelector('.reading-note-link')?.innerText.includes('独立图表意见')")
+    b.script("""Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:s=>{window.singleFigureCopy=s}}});
+        g('modalBody').querySelector('.primary').click()""")
+    b.wait("window.singleFigureCopy?.includes('summary.png')")
+    assert b.script("return !window.singleFigureCopy.includes('paper.tex') && !window.singleFigureCopy.includes('undefined')")
+    b.script("delete navigator.clipboard;g('modalClose').click();g('assetStrip').firstChild.click()")
+    b.wait("g('assetCaption').textContent.includes('Running estimates')&&document.querySelector('.asset-comments')?.hidden")
+    b.script("g('assetStrip').lastElementChild.click()")
+    b.wait("g('assetInfo').innerText.includes('summary.png') && document.querySelector('.asset-comments')?.hidden===false")
     b.script("g('assetClose').click();document.querySelector('.categoryTabs [data-tab=tables]').click()")
     b.wait("document.querySelector('.tables a') && !document.querySelector('.paperCard')")
     assert b.script("return document.querySelector('.tables a').href.includes('#figure=')")

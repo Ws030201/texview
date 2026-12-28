@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/static/library.css">
   <link rel="stylesheet" href="/static/project.css">
   <link rel="stylesheet" href="/static/parallel.css">
+  <link rel="stylesheet" href="/static/annotations.css">
   <script type="module" src="/static/library.js"></script>
 </head>
 <body class="library">
@@ -43,7 +44,7 @@
       <span class="grow"></span>
       <span id="connection" role="status"><i></i><span>正在连接</span></span>
       <button id="sync" data-icon="refresh" class="square" title="立即刷新"></button>
-      <button id="language" type="button" class="square">EN</button>
+      <button id="language" type="button" class="languageSwitch" data-language-switch data-icon="globe"><span class="languageFull">English</span><span class="languageShort" aria-hidden="true">EN</span></button>
       <button id="appearance" class="square" title="切换主题"></button>
       <button id="account" data-icon="user" class="square" title="访问权限与退出登录"></button>
     </header>
@@ -125,6 +126,7 @@
       </select>
       <button class="square" id="pairLarger" data-icon="plus" title="两侧放大"></button>
       <button id="pairSwap" data-icon="arrows" class="square" title="互换两侧"></button>
+      <button id="pairLanguage" type="button" class="languageSwitch" data-language-switch data-icon="globe"><span class="languageFull">English</span><span class="languageShort" aria-hidden="true">EN</span></button>
       <button id="pairLock" data-icon="link" aria-pressed="true" title="按阅读进度联动。关闭后可分别调整位置，再开启可保持偏移。">同步滚动</button>
     </header>
     <div id="pairMessage" role="status" hidden></div>
@@ -142,6 +144,7 @@
     <nav id="assetStrip" aria-label="相邻插图" hidden></nav>
     <div id="assetInfo"></div>
   </dialog>
+  <dialog id="modal" aria-labelledby="modalTitle"><header><b id="modalTitle"></b><button class="square" data-icon="close" title="关闭" id="modalClose"></button></header><div id="modalBody"></div></dialog>
   <div id="toast" role="status" hidden></div>
 </body>
 </html>

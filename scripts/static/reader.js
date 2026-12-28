@@ -323,6 +323,13 @@ export class Reader{
       }
     }
   }
+  relabel(){
+    for(const sheet of this.sheets)sheet.setAttribute("aria-label",T("第 ")+sheet.dataset.page+T(" 页"));
+    for(const target of this.node.querySelectorAll(".pdf-link")){
+      target.title=T("跳转到文内引用");
+      target.setAttribute("aria-label",target.title);
+    }
+  }
   current(){
     if(!this.sheets.length)return this.anchor;
     const top=this.node.scrollTop+this.pad;

@@ -1,5 +1,6 @@
 import {T} from "./language.js";
 import {$,el,button,label,toast,clamp} from "./common.js";
+import {drawing,displayRegion,region} from "./marks.js";
 import {locationFromHash} from "./paper-layout.js";
 
 export function reading(app,current){
@@ -46,7 +47,9 @@ export function reading(app,current){
     const display=title||app.data.name||(app.caps.library?"":app.project);
     $("paperTitle").textContent=display;
     $("paperTitle").title=display;
-    $("quickNote").hidden=!reading;
+    const writable=app.mode==="pdf"&&!!book.file;
+    $("regionNote").hidden=$("quickNote").hidden=!writable;
+    if(stopDrawing&&(!writable||drawingFile!==book.file))endDrawing();
     if(!reading)track.hidden=true;
     if(app.mode!=="pdf"||!book.file)$("jumpBack").hidden=true;
     if(!current().file||!["pdf","compare","history"].includes(app.mode))$("flipColumn").hidden=true;
@@ -129,7 +132,7 @@ export function reading(app,current){
   let selectionFrame,chosen;
   function selected(){
     const selection=getSelection();
-    if(!app.caps.preview||app.mode!=="pdf"||!book.file||$("modal").open||
+    if(stopDrawing||app.mode!=="pdf"||!book.file||$("modal").open||
         !selection?.rangeCount||selection.isCollapsed)return null;
     const range=selection.getRangeAt(0);
     const pageOf=node=>(node.nodeType===1?node:node.parentElement)?.closest("#book .sheet");
@@ -139,7 +142,9 @@ export function reading(app,current){
     if(rect.bottom<0||rect.top>innerHeight||!rect.width||!rect.height)return null;
     const quote=selection.toString().trim().slice(0,300);
     if(!quote)return null;
-    return {rect,info:{quote,page:+first.dataset.page,endPage:+last.dataset.page,
+    const box=first===last?region((rect.left-start.left)/start.width,(rect.top-start.top)/start.height,
+      (rect.right-start.left)/start.width,(rect.bottom-start.top)/start.height):null;
+    return {rect,info:{quote,page:+first.dataset.page,endPage:+last.dataset.page,region:box,
       ratio:clamp((rect.top-start.top)/start.height-.17,0,.94),column:book.column}};
   }
   function updateSelection(){
@@ -165,10 +170,46 @@ export function reading(app,current){
     selectionButton.hidden=true;getSelection()?.removeAllRanges();
     app.review.annotate(context);
   };
-  $("quickNote").onclick=()=>app.review.annotate(selected()?.info);
+  let stopDrawing,drawingFile;
+  const startMark=$("regionNote"),marker=el("span","region-marker");
+  function endDrawing(){
+    stopDrawing?.();stopDrawing=null;drawingFile=null;
+    book.node.classList.remove("marking");marker.remove();
+    startMark.setAttribute("aria-pressed","false");$("markNotice").hidden=true;
+  }
+  function beginDrawing(){
+    if(stopDrawing){endDrawing();return}
+    if(!book.file)return;
+    drawingFile=book.file;
+    getSelection()?.removeAllRanges();
+    book.node.classList.add("marking");
+    startMark.setAttribute("aria-pressed","true");$("markNotice").hidden=false;
+    stopDrawing=drawing(book.node,e=>e.target.closest(".sheet:not(.loading)"),(sheet,box)=>{
+      if(marker.parentElement!==sheet)sheet.append(marker);
+      displayRegion(marker,box);
+    },(sheet,region)=>{
+      endDrawing();
+      app.review.annotate({page:+sheet.dataset.page,region,
+        ratio:Math.max(0,region.y-.15),column:+(region.x+region.w/2>=.5)});
+    });
+  }
+  startMark.onclick=beginDrawing;
+  $("cancelMark").onclick=endDrawing;
+  document.addEventListener("keydown",e=>{
+    if(stopDrawing&&e.key==="Enter"){
+      e.preventDefault();e.stopImmediatePropagation();endDrawing();app.review.annotate();return;
+    }
+    if(stopDrawing&&e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();endDrawing()}
+  },true);
+  document.addEventListener("pointerdown",e=>{
+    if(stopDrawing&&!book.node.contains(e.target)&&!startMark.contains(e.target))endDrawing();
+  },true);
+  $("writeNote").onpointerdown=e=>{if(chosen)e.preventDefault()};
+  $("quickNote").onclick=()=>{endDrawing();app.review.annotate(selected()?.info)};
   document.addEventListener("keydown",e=>{
     if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey||$("modal").open||
-       /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||!app.caps.preview)return;
+       /INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+    if(e.key.toLowerCase()==="r"&&!startMark.hidden){e.preventDefault();if(!e.repeat)beginDrawing()}
     if(e.key.toLowerCase()==="n"&&!$("quickNote").hidden){e.preventDefault();$("quickNote").click()}
   });
 

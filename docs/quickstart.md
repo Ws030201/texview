@@ -49,6 +49,24 @@ systemctl --user is-active texview-library.service
 
 Use the reader password from your private `~/.texview/site.toml`. Keep it out of logs, tickets and source control. For separate organizer access include `--allow-organize` at configuration time. Existing configuration is protected from accidental replacement. The port and address must match the site configuration. Check your system's user-service persistence if you need it to survive logout. Keep router port forwarding off.
 
+## Switch languages
+
+Choose the globe at sign-in, on the shelf, in the PDF reader or in the two-paper view. On a narrow screen the button may read **EN** or **中文**. The browser remembers your choice for this address. The [Windows connection page](login-ssh-en.png) also passes it to the library after SSH sign-in. Language changes leave file names, search terms, notes and paper text alone.
+
+## Mark a figure or page
+
+1. In **Urban rivers** open a plot and choose **Add note**. A linked plot has the same notes in the project preview and its manuscript. An unlinked project image has its own list in the preview.
+2. Drag across a detail or tap once to pin it. Zoom with **+**. Tap the hand to pan, then tap it again to mark. The percentage button fits the image. To place a mark with a keyboard, focus the image and use the arrow keys. Hold Shift to resize or press Delete to clear.
+3. Write the requested change. A category and **High priority** are optional. Save with `Ctrl Enter` or `⌘ Enter`. **Save & add** or `Ctrl Shift Enter` keeps the current view. Close and reopen the same target to recover an unfinished note while this tab remains open.
+4. In the PDF press `R` to mark a page directly, `Esc` to cancel or `N` to write a page note. Selecting text offers a comment on that passage. Retaining up to 300 characters of the original text requires checking the quote option.
+5. Open **Review** or click the count beside **Add note**. Click a note to return to its position. The pencil edits it. Resolve completed work or reopen it later. Filters narrow the visible rows. **Copy list** uses all checked, unresolved items in the current review, including checked rows hidden by a filter. The copy icon on one row copies only that note.
+
+The Markdown checklist gives the version, target and precise location when marked. Percentages start at the top left. A mark on an original figure uses its own dimensions. A mark on the PDF or a table excerpt uses the full PDF page. A figure PDF's own page number is separate from the manuscript page. If the figure changes, the previous marker is hidden and excluded from current bulk copies. Use local history to review earlier feedback.
+
+To share a picture, click **PNG** in the editor and attach the downloaded file yourself. The crop includes some surrounding content, so inspect it before sharing. Saving or copying a checklist never sends a message or exports an image. Notes and locations are local to the browser profile and address. The in-memory draft disappears on reload. Changes received while writing a manuscript note wait until the editor closes.
+
+[Plot example](demo-annotation.png) · [Page pin on a phone](demo-annotation-mobile.png) · [Review drawer](demo-feedback.png)
+
 ## Review a change
 
 1. In a paper, confirm the version in **Review**. Your browser stores the version ID and your own review records. It does not preserve the PDF as a baseline.

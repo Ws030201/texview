@@ -440,3 +440,38 @@ textarea.export{height:45vh;font:13px/1.6 var(--mono)}
 @media(max-width:640px){
   #modebar:has(#flip) [aria-pressed]:not(#pixels){display:none}
 }
+/* One tap from the shelf and the paper, including phone layouts. */
+.languageSwitch{
+  flex:none;min-width:40px;min-height:40px;gap:6px;padding:4px 9px;
+  color:var(--accent);font-size:13px;font-weight:600;letter-spacing:0;border-radius:10px;
+}
+.languageSwitch .icon{width:16px;height:16px}
+.languageShort{display:none}
+@media(max-width:1220px){
+  .languageSwitch{padding:0 3px;font-size:12px}
+  .languageSwitch .icon,.languageFull{display:none}
+  .languageShort{display:inline}
+}
+@media(min-width:761px) and (max-width:1060px){
+  #top{gap:4px}
+  #top .utilities{flex:none}
+  #top #account{display:none}
+  .toolbar .square{width:30px}
+}
+@media(min-width:761px) and (max-width:875px){
+  #top .brand,#top .project-selector span:first-child,#top .toolbar .separator{display:none}
+  #top #projects{min-width:45px;padding-left:4px}
+  #top #zoomGroup .square{display:none}
+  #top #compare .icon{display:none}
+}
+@media(max-width:440px){
+  #top #language{min-width:36px}
+  #top:has(#galleryButton:not([hidden])) #theme{display:none}
+}
+@media(max-width:380px){
+  #top{padding-inline:4px}
+  #top .utilities{gap:0}
+  #top #galleryButton{font-size:12px;padding:5px 6px}
+  #top #galleryButton .icon{display:none}
+  #top #theme{display:none}
+}

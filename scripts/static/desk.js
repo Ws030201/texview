@@ -71,6 +71,12 @@ export function desktop(app,current){
       add(T("上一处变化"),()=>app.review.step(-1),"up","K");
       if(!$("download").hidden)add(T("下载当前 PDF"),()=>$("download").click(),"download");
       if(app.mode==="pdf"){
+        add(T("写意见"),()=>$("quickNote").click(),"note","N");
+        add(T("框选页面区域"),()=>$("regionNote").click(),"region","R");
+        add(T("查看所有意见"),()=>{
+          pane("history");
+          document.querySelector(".reading-notes")?.scrollIntoView({block:"start"});
+        },"list");
         add(root.dataset.tint==="warm"?T("恢复 PDF 原色"):T("暖色阅读"),()=>{
           root.dataset.tint=root.dataset.tint==="warm"?"normal":"warm";
           store("tint",root.dataset.tint);
@@ -82,7 +88,7 @@ export function desktop(app,current){
     add(T("变化页与历史版本"),()=>pane("history"),"review");
     if(app.caps.source)add(T("构建与诊断"),()=>{$("diagnostics").click();app.closeDrawer()},"terminal");
     if(app.caps.source&&app.main)add(T("查看主稿源码"),()=>$("source").click(),"code");
-    add(english?"切换为中文":"Switch to English",toggleLanguage,"text");
+    add(english?"切换为中文":"Switch to English",toggleLanguage,"globe");
     add(T("切换亮暗主题"),()=>$("theme").click(),"moon");
     add(T("会话与权限"),()=>$("account").click(),"user");
     if(app.caps.manage)add(T("管理项目"),()=>$("manage").click(),"folder");
@@ -162,6 +168,7 @@ export function desktop(app,current){
     let pinch, tap, lastTap=0, lastX=0, lastY=0, start;
     const gap=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
     node.addEventListener("touchstart",e=>{
+      if(node.classList.contains("marking")){clearTimeout(tap);start=null;return}
       const touches=e.touches;
       start=touches.length===1?{x:touches[0].clientX,y:touches[0].clientY,t:Date.now()}:null;
       if(touches.length===2){

@@ -1,6 +1,8 @@
 import {T} from "./language.js";
 import {$,base,button,date,el,icon,label,qs,size,toast} from "./common.js";
 import {loadPDF,raster} from "./reader.js";
+import {figureContext} from "./annotations.js";
+import {highlight} from "./marks.js";
 import {normalize} from "./text-search.js";
 
 const renderable=f=>f.kind==="pdf"||f.kind==="image";
@@ -95,8 +97,9 @@ async function excerpt(file,item,signal,large){
   const margin=large?0:Math.round(canvas.width*.1);
   result.width=canvas.width-2*margin;result.height=height;
   result.getContext("2d").drawImage(canvas,margin,top,result.width,height,0,0,result.width,height);
+  const crop={x:margin/canvas.width,y:top/canvas.height,w:result.width/canvas.width,h:height/canvas.height};
   canvas.width=canvas.height=0;
-  return {node:result,page:hit.page};
+  return {node:result,page:hit.page,crop};
 }
 
 export function illustrations(app){
@@ -136,6 +139,7 @@ export function illustrations(app){
     const old=items;
     signature=stamp;
     items=figures.map((f,i)=>({...f,i,newer:f.ns>pdf?.ns}));
+    if(old.length&&app.mode==="pdf"&&$("review").querySelector(".reading-notes"))app.review.draw();
     if(active()){
       const next=items.findIndex(f=>f.id===focused);
       if(next>=0)detail(next);
@@ -151,14 +155,24 @@ export function illustrations(app){
     filter="";recent=false;scroll=0;
     app.closeDrawer();gallery();
   }
-  function target(value){
+  function matches(note){
+    return items.some(f=>f.id===note.target&&(!note.assetVersion||f.v===note.assetVersion));
+  }
+  function previewFor(note){
+    const f=items.find(f=>f.id===note.target);
+    if(!f||(note.assetVersion&&note.assetVersion!==f.v))return null;
+    if(renderable(f))return async signal=>({node:(await illustration(f,url(f),signal,true))[0]});
+    if(canPreview(f))return signal=>excerpt(app.reader.file,f,signal,true);
+    return null;
+  }
+  function target(value,comment=null){
     if(!value){start();return}
     filter="";recent=false;scroll=0;
     app.closeDrawer();
     const exact=items.filter(f=>f.id===value||f.label===value||f.path===value);
     const matched=exact.length?exact:items.filter(f=>base(f.path)===value);
     const item=matched.length===1?matched[0]:!matched.length&&/^[1-9]\d{0,2}$/.test(value)?items[+value-1]:null;
-    if(item){sequence=items.map(f=>f.i);detail(item.i);return}
+    if(item){sequence=items.map(f=>f.i);detail(item.i,comment);return}
     if(matched.length>1)filter=value;
     gallery();
     const message=matched.length>1?T("有多项同名图表，请从下方选择。"):T("当前版本未找到指定图表，已显示全部图表。");
@@ -274,7 +288,7 @@ export function illustrations(app){
       btn.disabled=false;btn.lastElementChild.textContent=T("在文中定位");
     }
   }
-  function detail(i){
+  function detail(i,comment=null){
     index=i;
     const f=items[i],stage=el("div","figure-stage"),nav=el("div","figure-nav"),foot=el("div","figure-foot");
     if(!sequence.includes(i)||sequence.some(n=>n>=items.length))sequence=items.map(f=>f.i);
@@ -297,12 +311,39 @@ export function illustrations(app){
       original.title=T("下载原图");original.download=base(f.path);original.href=url(f);
       original.append(icon("download"),el("span","",T("原图")));actions.append(original);
     }
-    if(f.newer)note.textContent=T("图文件比当前 PDF 新，重新编译后正文会同步。");
-    if(app.caps.preview&&app.mode==="pdf"&&app.reader.file){
-      const comment=button(T("写意见"),()=>app.review.annotate({
-        figure:f.label||base(f.path)||hint(f)+" "+(f.i+1),target:f.id
-      }),"figure-comment","note");
-      actions.append(comment);
+    const related=app.review.figureNotes(f.id);
+    const strip=el("div","figure-notes");
+    for(const {note:saved,edit} of related){
+      const chip=button(saved.note,()=>{
+        const media=stage.querySelector("img,canvas");
+        if(media)highlight(stage,saved.region,media);
+        for(const b of strip.querySelectorAll(".figure-note"))b.setAttribute("aria-pressed",String(b===chip));
+        editSelected.onclick=edit;
+        editSelected.hidden=false;
+      },"figure-note",saved.done?"check":saved.region?"region":"note");
+      chip.title=saved.note;
+      chip.setAttribute("aria-pressed",String(saved.uid===comment?.uid));
+      strip.append(chip);
+    }
+    const editSelected=label(button("",null,"square","note"),T("编辑此条意见"));
+    const entry=related.find(x=>x.note.uid===comment?.uid);
+    editSelected.hidden=!entry;editSelected.onclick=entry?.edit||null;
+    if(related.length)strip.append(editSelected);
+    const stale=comment?.assetVersion&&comment.assetVersion!==f.v;
+    function display(media){
+      media.onclick=toggle;
+      stage.replaceChildren(media);
+      if(comment?.region&&!stale)highlight(stage,comment.region,media);
+    }
+    if(stale)note.textContent=T("图文件已更新，为避免错位，旧标记已隐藏。");
+    else if(f.newer)note.textContent=T("图文件比当前 PDF 新，重新编译后正文会同步。");
+    if(app.mode==="pdf"&&app.reader.file){
+      const add=button(T("写意见"),()=>{
+        const context=figureContext(f),media=stage.querySelector("img,canvas");
+        if(media)context.preview=()=>({node:media,page:+media.dataset.paperPage||0,crop:media.paperCrop});
+        app.review.annotate(context);
+      },"figure-comment","note");
+      actions.append(add);
     }
     if(app.caps.source&&f.source)actions.append(button(T("源码"),()=>{
       modal.close();app.tools.source(f.source,f.line);
@@ -310,7 +351,7 @@ export function illustrations(app){
     const jump=button(T("在文中定位"),()=>locate(f,jump,signal,note),"primary","search");
     if(f.caption&&app.mode==="pdf"&&app.reader.file)actions.append(jump);
     foot.append(meta,actions);
-    const signal=show(f.kind==="table"?T("表格"):T("插图"),nav,stage,foot);
+    const signal=show(f.kind==="table"?T("表格"):T("插图"),nav,stage,strip,foot);
     back.focus({preventScroll:true});
     const zoom=button(T("放大"),toggle,"","expand");
     if(!renderable(f)){
@@ -319,8 +360,8 @@ export function illustrations(app){
       if(canPreview(f)){
         excerpt(app.reader.file,f,signal,true).then(media=>{
           if(signal.aborted||!media)return;
-          media.node.onclick=toggle;
-          stage.replaceChildren(media.node);
+          media.node.dataset.paperPage=media.page;media.node.paperCrop=media.crop;
+          display(media.node);
           info.append(el("span","",T("第 ")+media.page+T(" 页 · 图注附近的正文节选")));
           nav.insertBefore(zoom,previous);
         }).catch(()=>{});
@@ -336,8 +377,7 @@ export function illustrations(app){
     stage.append(el("small","",T("正在打开原图…")));
     illustration(f,url(f),signal,true).then(([media,description])=>{
       if(signal.aborted)return;
-      media.onclick=toggle;
-      stage.replaceChildren(media);
+      display(media);
       dimensions.textContent=description;
     }).catch(()=>{
       if(!signal.aborted)stage.replaceChildren(icon("picture"),el("p","",T("当前图文件暂时无法渲染。")));
@@ -390,5 +430,5 @@ export function illustrations(app){
     finally{again.disabled=false}
   }
   $("pair").onclick=()=>pair();
-  return {update,start,target};
+  return {update,start,target,previewFor,matches};
 }

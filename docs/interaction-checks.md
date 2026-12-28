@@ -2,6 +2,21 @@
 
 The original [December design review](https://github.com/Ws030201/texview/tree/7382506ddf996d229c66f99842bc71961f9be809/docs/design-review) describes the earlier product. This page records the follow-up checks for 1.0.0. The historical report, screenshots and baseline hashes are preserved.
 
+## 1.1.0 review checks
+
+Use `python3 -B tools/check_demo.py --screenshots /tmp/texview-review` for the [figure editor](demo-annotation.png), [touch layout](demo-figure-mobile.png), [Chinese dark mode](demo-annotation-zh.png) and [review list](demo-feedback.png). The fixture creates temporary synthetic studies. Firefox WebDriver drives real mouse and emulated touch input. No physical handset is required by the test.
+
+| Scenario | What the test verifies |
+| --- | --- |
+| Switch languages | Retain sign-in input, a live filter, the same two PDF canvases, the reader page and manual zoom. Reload preserves the chosen language. |
+| Add feedback | Drag in reverse, dismiss and recover a draft, mark a second point, save, confirm deletion, then find the first marker from the manuscript. |
+| Send selected comments | Resolve and reopen notes. Filter by figure and inspect the generated checklist for the chosen version, relative path, priority and top-left coordinates. Only an explicit PNG action creates an image. |
+| Mobile and desktop | Test direct PDF selection with touch, check that key controls fit at ten widths between 320 and 1280 pixels and preserve the page across changes. |
+
+Use `python3 -B tools/check_browser.py --preview-only` to follow a replacement figure, compile during note entry and merge separate comments from two tabs. Run `node tools/check_ui.mjs` for coordinate bounds, cropped excerpts, Markdown and data isolation.
+
+## Project and shelf checks
+
 Run `python3 -B tools/check_product.py --screenshots /tmp/texview-interactions` in the source tree. It creates a disposable catalog and tests the live reader with three different PDFs, four figures, a table, a note and a CSV. It uses a fresh desktop Firefox profile with external HTTP traffic disabled. The optional Chrome runner requires a local browser and compatible driver.
 
 | Review item | Verified behavior in Firefox |

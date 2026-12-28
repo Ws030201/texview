@@ -232,6 +232,18 @@ export function parallelReading(){
       if(epoch===session){close();toast(T("暂时无法打开对照阅读，请刷新后重试"))}
     }
   }
+  document.addEventListener("texview:language",()=>{
+    if(!dialog.open)return;
+    for(const p of panes){
+      const letter=p.i?"B":"A";
+      p.select.setAttribute("aria-label",T("文稿 ")+letter);
+      p.node.setAttribute("aria-label",T("阅读文稿 ")+letter);
+      p.page.setAttribute("aria-label",T("文稿 ")+letter+T(" 页码"));
+      label(p.before,T("上一页"));label(p.next,T("下一页"));label(p.open,T("从本页打开完整阅读器"));
+      p.book.relabel();
+    }
+    syncControls();
+  });
   mobile.addEventListener("change",()=>{if(dialog.open)select(active)});
   $("pairClose").onclick=close;
   dialog.addEventListener("close",()=>{if(group&&!dialog.open)cleanup()});

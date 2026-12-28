@@ -211,6 +211,7 @@ class HTTPTest(unittest.TestCase):
     def test_offline_assets(self):
         self.b.login("read")
         for name in ["app.js","style.css","reading.js","reading.css","paper-layout.js","figures.js","figures.css",
+                     "annotations.css","annotations.js","marks.js","figure-notes.js","language.js",
                      "feedback.js","records.js","reader.js","worker.mjs","vendor/pdfjs/pdf.mjs","vendor/pdfjs/pdf.worker.mjs",
                      "vendor/pdfjs/wasm/openjpeg.wasm","vendor/pdfjs/cmaps/Adobe-Japan1-UCS2.bcmap.br"]:
             s,h,d=self.b.request("/static/"+name)

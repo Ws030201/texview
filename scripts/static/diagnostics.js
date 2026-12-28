@@ -1,11 +1,11 @@
-import {T} from "./language.js";
+import {T,labels} from "./language.js";
 import {copyText,diagnosticKey} from "./feedback.js";
 import {$,el,api,qs,button,label,fail,base,date} from "./common.js";
 
-const names={external:T("外部日志"),queued:T("排队中"),running:T("构建中"),ok:T("构建成功"),failed:T("构建失败"),timeout:T("已超时"),cancelled:T("已取消")};
+const names=labels({external:"外部日志",queued:"排队中",running:"构建中",ok:"构建成功",failed:"构建失败",timeout:"已超时",cancelled:"已取消"});
 const tones={queued:"busy",running:"busy",ok:"ok",failed:"error",timeout:"error"};
 const categories=["Error","Overfull","Underfull","undefined reference","missing citation","missing font","Warning"];
-const titles={"undefined reference":T("引用未定义"),"missing citation":T("缺少引文"),"missing font":T("缺少字体"),Warning:T("其他警告")};
+const titles=labels({"undefined reference":"引用未定义","missing citation":"缺少引文","missing font":"缺少字体",Warning:"其他警告"});
 export function diagnostics(app,source){
   let panel=$("panel"),view="issues",timer,generation=0,lastID="",offset=0,log="",state={},filter="";
   const tabs=el("div","panel-tabs"),issues=button(T("问题"),()=>select("issues")),stream=button(T("实时日志"),()=>select("log"));
@@ -41,7 +41,7 @@ export function diagnostics(app,source){
         (state.truncated?T(" · 已截取日志末尾"):"")));
     }
     if(!items.length){
-      let note=state.error||(!state.status?T("暂无本次服务的构建记录。"):running?T("日志正在更新，完成后将显示诊断。"):T("没有匹配的问题。"));
+      let note=T(state.error)||(!state.status?T("暂无本次服务的构建记录。"):running?T("日志正在更新，完成后将显示诊断。"):T("没有匹配的问题。"));
       if(!app.caps.auto&&!app.caps.build&&!state.status)note+=T(" 可用 --build 开启自动构建。");
       area.append(el("p","hint",note));
     }
@@ -121,5 +121,17 @@ export function diagnostics(app,source){
   }
   $("diagnostics").onclick=()=>panel.hidden?open(view):close();
   $("build").onclick=()=>run();
-  return {reset,run,refresh,update,close};
+  function relabel(){
+    stream.textContent=T("实时日志");
+    pause.textContent=paused?T("恢复跟随"):T("暂停跟随");
+    copy.textContent=T("复制");
+    category.setAttribute("aria-label",T("按问题类型筛选"));
+    for(const option of category.options)option.textContent=option.value?(titles[option.value]||option.value):T("全部分类");
+    if(tabs.lastElementChild)label(tabs.lastElementChild,T("关闭面板"));
+    status.textContent=names[state.status]||T("未构建");
+    auto.textContent=app.caps.auto?T("自动"):app.caps.track?T("跟踪 PDF"):"";
+    const top=area.scrollTop;
+    showIssues();area.scrollTop=top;
+  }
+  return {reset,run,refresh,update,close,relabel};
 }

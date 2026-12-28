@@ -1,4 +1,3 @@
-import {T} from "./language.js";
 /* A monotonically increasing set of unique anchors keeps insertions local.
    Store only compact comparison keys in memory, never canvases or page text. */
 export function align(a,b){
@@ -177,7 +176,7 @@ export async function changes(first,second,raster,signal,progress=()=>{}){
     await Promise.all([[first,a],[second,b]].map(async ([doc,items])=>{
       if(n<=doc.numPages)items.push(await profile(doc,n,signal,raster));
     }));
-    progress(T("匹配页面"),a.length+b.length,total);
+    progress("匹配页面",a.length+b.length,total);
     if(n%3===0)await idle();
   }
   const rows=align(a,b);
@@ -188,7 +187,7 @@ export async function changes(first,second,raster,signal,progress=()=>{}){
     const [x,y]=await Promise.all([[first,row.a,a],[second,row.b,b]].map(([doc,n,items])=>
       pixels(doc,n,items[n-1],row.a!==row.b,raster,signal)));
     if(different(x,y)){row.kind="changed";row.visual=true}
-    progress(T("检查图文"),++complete,visual.length);
+    progress("检查图文",++complete,visual.length);
     if(complete%2===0)await idle();
   }
   check(signal);

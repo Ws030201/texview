@@ -35,6 +35,9 @@ export function label(b,t){
   return b;
 }
 export const icons={
+  region:"M4 9V5a1 1 0 0 1 1-1h4m6 0h4a1 1 0 0 1 1 1v4m0 6v4a1 1 0 0 1-1 1h-4m-6 0H5a1 1 0 0 1-1-1v-4M8 8h8v8H8z",
+  hand:"M6.5 12V5a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v8a6.5 6.5 0 0 1-6.5 6.5c-3.5 0-5.2-2.5-7.2-5.3L2 12a1.5 1.5 0 0 1 2.4-1.8L6.5 12Z",
+  globe:"M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M3 12h18M12 3c5 4.5 5 13.5 0 18-5-4.5-5-13.5 0-18Z",
   command:"M9 9h6v6H9z M9 9V6a3 3 0 1 0-3 3h3 M15 9h3a3 3 0 1 0-3-3v3 M9 15H6a3 3 0 1 0 3 3v-3 M15 15v3a3 3 0 1 0 3-3h-3",
   library:"M4 4v16M8 4v16m4-16v16m3-15 4-1 3 15-4 1z",
   star:"m12 2.8 2.8 5.8 6.4.9-4.6 4.5 1.1 6.4L12 17.3l-5.7 3.1 1.1-6.4-4.6-4.5 6.4-.9z",
@@ -95,11 +98,11 @@ export function icon(name){
   return svg;
 }
 export function initIcons(){
-  localizePage();
   document.querySelectorAll("[data-icon]").forEach(n=>{
     n.prepend(icon(n.dataset.icon));
     if(n.title)n.setAttribute("aria-label",n.title);
   });
+  localizePage();
 }
 let toastTimer;
 export function toast(text,action,run,ms=5500){
@@ -123,7 +126,8 @@ export async function api(url,body,csrf){
   const result=await res.json().catch(()=>({}));
   if(!res.ok){
     if(res.status===401 && url!=="/api/login") location.pathname==="/"?location.reload():location.replace("/");
-    throw new Error(result.error||"HTTP "+res.status);
+    const missing=english&&/^未安装 ([\w.-]+)，请检查 PATH$/.exec(result.error);
+    throw new Error(missing?missing[1]+" is not installed. Check PATH.":T(result.error)||"HTTP "+res.status);
   }
   return result;
 }

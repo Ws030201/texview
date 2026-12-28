@@ -76,13 +76,21 @@
         e.preventDefault();user.value=m[2];server.value=m[3];port.value=m[1]||"";
         advanced(!!m[1]);notice.hidden=true;preview();
       });
+      let lastNotice,connecting=false,opening=false;
+      document.addEventListener("texview:language",()=>{
+        preview();
+        $("buttonText").textContent=L(opening?"正在打开项目库…":connecting?"正在连接…":"连接并打开项目库");
+        if(lastNotice&&!notice.hidden)message(...lastNotice);
+      });
       function message(text,error=false,title=""){
+        lastNotice=[text,error,title];
         notice.hidden=!text;notice.className="notice"+(error?" error":"");
         notice.textContent="";
         if(title){const h=document.createElement("strong");h.textContent=L(title);notice.append(h)}
         notice.append(L(text));
       }
       function pending(active){
+        connecting=active;
         $("fields").disabled=$("enter").disabled=active;
         $("cancel").hidden=$("busy").hidden=!active;
         $("arrow").hidden=active;$("buttonText").textContent=L(active?"正在连接…":"连接并打开项目库");
@@ -117,9 +125,9 @@
           if(s.state==="connected"){
             if(!Number.isInteger(s.localPort)||s.localPort<1024||s.localPort>65535||!/^[A-Za-z0-9_-]{32}$/.test(s.ticket))return unavailable();
             try{sessionStorage.removeItem(session)}catch{}
-            $("cancel").hidden=true;$("buttonText").textContent=L("正在打开项目库…");
+            opening=true;$("cancel").hidden=true;$("buttonText").textContent=L("正在打开项目库…");
             message(s.warning||"已连接，正在载入论文。");
-            location.replace("http://127.0.0.1:"+s.localPort+"/?ticket="+s.ticket+(english?"&lang=en":""));
+            location.replace("http://127.0.0.1:"+s.localPort+"/?ticket="+s.ticket+"&lang="+document.documentElement.lang);
             return;
           }
           if(s.state==="connecting"){

@@ -52,7 +52,7 @@ from pathlib import Path
 import runpy
 from urllib.parse import parse_qs, quote, unquote, urlencode, urlsplit
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 HERE = Path(__file__).resolve().parent
 STATIC = HERE / "static"
 DEFAULT_PORT = 8766
@@ -4545,7 +4545,8 @@ def doctor(argv):
             "checker":checker_path().is_file(),"demo":(HERE/"demo.py").is_file(),
             "reader":all((STATIC/name).is_file() for name in (
                 "index.html","reader.js","app.js","style.css","worker.mjs","library.html",
-                "library.js","language.js","login.html","project.js","parallel.js","project.css","library.css"))}
+                "library.js","language.js","annotations.css","annotations.js","marks.js","figure-notes.js",
+                "feedback.js","records.js","login.html","project.js","parallel.js","project.css","library.css"))}
     try:
         index=(vendor/"SHA256SUMS").read_bytes()
         ok=hashlib.sha256(index).hexdigest()=="bbc4c54727face840ab6c7b8883ef5744527b39c3a028237d4a0c21b3926a1f7"

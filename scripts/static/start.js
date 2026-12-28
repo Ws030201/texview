@@ -1,21 +1,21 @@
 // Remove credentials before loading modules or making subsequent requests.
 {
-  const url = new URL(location.href);
-  if (url.searchParams.has("token") || url.searchParams.has("ticket")) {
-    url.searchParams.delete("token");
-    url.searchParams.delete("ticket");
-    history.replaceState(null, "", url);
-  }
-  let language;
-  const requested=url.searchParams.get("lang");
+  const url=new URL(location.href);
+  const param=url.searchParams.get("lang");
+  const requested=param==="zh"?"zh-CN":param;
+  const supported=lang=>lang==="zh-CN"||lang==="en";
+  let language,theme;
   try{language=JSON.parse(localStorage.getItem("texview.2.language"))}catch{}
-  if(requested==="en"||requested==="zh-CN"){
+  if(supported(requested)){
     language=requested;
-    try{localStorage.setItem("texview.2.language",JSON.stringify(requested))}catch{}
-    url.searchParams.delete("lang");history.replaceState(null,"",url);
+    try{localStorage.setItem("texview.2.language",JSON.stringify(language))}catch{}
   }
-  document.documentElement.lang=(language==="en"||(!language&&navigator.language?.startsWith("en")))?"en":"zh-CN";
-  let theme;
-  try { theme=JSON.parse(localStorage.getItem("texview.2.theme")); }catch{}
-  document.documentElement.dataset.theme = theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  if(["token","ticket","lang"].some(key=>url.searchParams.has(key))){
+    for(const key of ["token","ticket","lang"])url.searchParams.delete(key);
+    history.replaceState(history.state,"",url);
+  }
+  const preferred=(navigator.languages||[navigator.language]).find(name=>/^(zh|en)(-|$)/i.test(name));
+  document.documentElement.lang=supported(language)?language:/^zh/i.test(preferred)?"zh-CN":"en";
+  try{theme=JSON.parse(localStorage.getItem("texview.2.theme"))}catch{}
+  document.documentElement.dataset.theme=theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
 }

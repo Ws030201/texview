@@ -7,9 +7,13 @@
 3. Ask your agent on the server to add a specific paper to your existing library. An open tab refreshes automatically. Requests for an entire project grant access to future supported files too.
 4. Closing the launcher ends the temporary tunnel. Reopen it for the next visit. Remembering the server and username is optional. A direct private LAN site uses its own browser sign-in without this launcher.
 
+Use the globe to change the language on the connection screen. The server and username remain in place. The launcher carries your choice into the library for that visit. The browser stores notes separately for each local address and port.
+
 If the connection fails, verify the SSH destination, host account and installation path. Do not post credentials, private links or screenshots of connection details.
 
 ## Windows 多项目库
+
+点连接页右上角的语言按钮可切换中英文，不用重新输入服务器和用户名。连接成功后项目库也会使用所选语言。若使用局域网私人站点，直接在该网页切换即可。
 
 只需要一个文件 **`texview-library.cmd`**。从 `texview-windows.zip` 里解压，或直接复制到 Windows 桌面。已在用旧启动器时，请把桌面上的旧文件换成新版。个人副本会预填服务器，连接步骤相同。
 

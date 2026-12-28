@@ -36,7 +36,7 @@ export function comparison(app,back){
   let primary=null,sync=true,busy=false,showDiff=false,session=0,compare=false;
   const owned=[],controllers=[],maps=[new Map(),new Map()];
   const stage=$("stage"),narrow=matchMedia("(max-width:640px)");
-  let selected=1,flip=null;
+  let selected=1,flip=null,relabel=()=>{},missingPage=null;
   const pair=["leftbook","sidebook"].map((id,i)=>new Reader($(id),(anchor,count)=>{
     if(busy||!primary||pair[i].node.hidden)return;
     const current=pair[i],other=pair[1-i];
@@ -65,6 +65,7 @@ export function comparison(app,back){
   const gap=el("div","missing-side");
   gap.hidden=true;stage.append(gap);
   function missing(row){
+    missingPage=row;
     gap.hidden=!row||!!(row.a&&row.b)||narrow.matches;
     gap.className="missing-side "+(row?.a?"right":"left");
     gap.textContent=row?.a?T("此页已删除"):T("此页为新增");
@@ -125,7 +126,7 @@ export function comparison(app,back){
   }
   function close(){
     session++;
-    primary=null;
+    primary=null;missingPage=null;relabel=()=>{};
     for(const c of controllers.splice(0))c.abort();
     for(const file of owned.splice(0))file.close();
     for(const reader of pair){reader.reset();reader.node.hidden=true;reader.ignore=null;reader.node.inert=false}
@@ -141,12 +142,19 @@ export function comparison(app,back){
     app.clearSearch();app.closeDrawer();
     const incoming=right?[left,right]:[left];
     app.mode=right?"compare":"history";
-    const title=right?left.title+"  →  "+right.title:left.title;
+    const title=()=>right?left.title+"  →  "+right.title:left.title;
     const bar=$("modebar");
     bar.hidden=false;
-    const heading=el("b","",title);heading.title=title;
+    const heading=el("b","",title());heading.title=title();
     const exit=label(button("",back,"square","close"),T("返回当前版本"));
     bar.replaceChildren(icon(right?"compare":"history"),heading,el("small","loading",T("加载中…")),exit);
+    relabel=()=>{
+      heading.textContent=heading.title=title();
+      label(exit,T("返回当前版本"));
+      const loading=bar.querySelector(".loading");
+      if(loading)loading.textContent=T("加载中…");
+      for(const book of pair)book.relabel();
+    };
     const position={...app.reader.anchor,zoom:right?"width":app.reader.zoom||"width"};
     try{
       const files=await Promise.all(incoming.map(async item=>{
@@ -186,6 +194,15 @@ export function comparison(app,back){
         const prev=label(button("",()=>app.review.step(-1),"square","up"),T("上一处变化 (K)"));
         const next=label(button("",()=>app.review.step(1),"square","down"),T("下一处变化 (J)"));
         step.append(prev,next);step.hidden=true;step.id="changeStep";
+        const baseLabels=relabel;
+        relabel=()=>{
+          baseLabels();
+          label(prev,T("上一处变化 (K)"));label(next,T("下一处变化 (J)"));
+          link.lastElementChild.textContent=T("同步");link.title=T("同步滚动开关");
+          diff.textContent=T("像素差异");diff.title=T("按像素标出变化区域，左红右绿");
+          flip.title=selected?T("正在显示新版，切换到旧版"):T("正在显示旧版，切换到新版");
+          missing(missingPage);
+        };
         bar.append(step,flip,link,diff);
         showSide(1);
       }
@@ -201,5 +218,5 @@ export function comparison(app,back){
       if(session===id){back();fail(err)}
     }
   }
-  return {open,close,align,jump,active:()=>primary};
+  return {open,close,align,jump,relabel:()=>relabel(),active:()=>primary};
 }

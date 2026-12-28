@@ -79,3 +79,10 @@
   #parallel header{padding-block:3px}
   .sideBar{padding-block:3px}
 }
+@media(max-width:760px){
+  #pairLanguage{grid-column:2;grid-row:1;justify-self:start}
+}
+@media(max-width:359px){
+  #parallel header{grid-template-columns:40px 1fr 32px 60px 32px 78px;padding-inline:4px;column-gap:1px}
+  #parallel header #pairSmaller,#parallel header #pairLarger{width:32px;min-width:32px}
+}

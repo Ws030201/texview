@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/figures.css">
   <link rel="stylesheet" href="/static/reading.css">
+  <link rel="stylesheet" href="/static/annotations.css">
   <script type="module" src="/static/app.js"></script>
 </head>
 <body>
@@ -60,6 +61,7 @@
       <button id="pageLink" class="square" data-icon="link" title="复制本页链接" hidden></button>
       <a id="download" data-icon="download" class="square" title="下载 PDF" download hidden></a>
       <button id="focus" class="square" data-icon="expand" title="专注阅读 (F)"></button>
+      <button id="language" type="button" class="languageSwitch" data-language-switch data-icon="globe"><span class="languageFull">English</span><span class="languageShort" aria-hidden="true">EN</span></button>
       <button id="theme" class="square" title="切换明暗主题" aria-label="切换明暗主题"></button>
       <button id="account" class="square" title="会话与权限" data-icon="user"></button>
       <button id="more" class="square" data-icon="more" title="更多操作 (Ctrl / ⌘ K)"></button>
@@ -121,12 +123,18 @@
         <span class="grow"></span>
         <span id="published" hidden></span>
         <span id="lastBuild"></span>
-        <button id="quickNote" title="给 Agent 写意见 (N)" data-icon="note" hidden><span>写意见</span><em hidden></em></button><button id="warnings" hidden></button>
+        <button id="regionNote" title="框选页面区域 (R)" data-icon="region" aria-pressed="false" hidden><span>框选</span></button>
+        <div id="quickNote" hidden>
+          <button id="writeNote" title="给 Agent 写意见 (N)" data-icon="note"><span>写意见</span></button>
+          <button id="viewNotes" title="查看所有意见" hidden><em hidden></em></button>
+        </div>
+        <button id="warnings" hidden></button>
         <button id="diagnostics" data-icon="terminal" title="构建与诊断"><span>构建与诊断</span></button>
       </footer>
     </main>
   </div>
   <button id="exitFocus" data-icon="shrink" title="退出专注阅读 (Esc)"><span>退出专注</span></button>
+  <div id="markNotice" role="status" hidden><span>在页面上拖动框选或点按标记</span><button id="cancelMark">取消</button></div>
   <button id="selectionNote" data-icon="note" hidden>批注选段</button>
   <div role="status" id="toast" hidden></div>
   <dialog id="modal" aria-labelledby="modalTitle"><header><b id="modalTitle"></b><button class="square" data-icon="close" title="关闭" id="modalClose"></button></header><div id="modalBody"></div></dialog>

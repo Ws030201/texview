@@ -189,7 +189,7 @@ Underfull \hbox at lines 46--50
                 self.assertEqual(tv.main(["doctor","--json"]),0)
             data=json.loads(output.getvalue())
         self.assertTrue(data["ok"])
-        self.assertEqual(data["version"],MODULE["VERSION"])
+        self.assertEqual(data["version"],tv.VERSION)
         self.assertIn("pdfjs",data["checks"])
         self.assertNotIn("token",output.getvalue())
         self.assertFalse((self.tmp/"private").exists())

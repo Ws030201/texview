@@ -3,11 +3,12 @@ import {T} from "./language.js";
 // Source paths never become links to a filesystem or a remote Markdown resource.
 import {$,api,base,button,el,icon,label,qs,size} from "./common.js";
 import {matchesTerms as matches,paperOptions,paperPath,readingLabel,updated} from "./shelf-state.js";
+import {figureNotes} from "./figure-notes.js";
 import {parallelReading} from "./parallel.js";
 
 const kinds={
-  papers:[T("文稿"),"book"],figures:[T("插图"),"picture"],tables:[T("表格"),"table"],
-  notes:[T("笔记"),"text"],data:[T("数据"),"grid"]
+  papers:["文稿","book"],figures:["插图","picture"],tables:["表格","table"],
+  notes:["笔记","text"],data:["数据","grid"]
 };
 const typeOf=f=>({table:"tables",markdown:"notes",csv:"data"})[f.kind]||"figures";
 const titleOf=f=>f.caption||f.label||base(f.path)||T("文中图表");
@@ -85,8 +86,9 @@ function csvTable(rows){
 }
 
 function previews(){
+  const notes=figureNotes();
   const dialog=$("assetPreview"),body=$("assetBody"),info=$("assetInfo"),actions=$("assetActions");
-  let generation=null,focus=null,images=[],group=null;
+  let generation=null,focus=null,focusRevision="",images=[],group=null;
   const strip=$("assetStrip"),caption=$("assetCaption");
   const waiting=new Set(),live=new Map(),tiles=new Map();
   // Keep small canvases in this project only. A filter or progress update
@@ -176,6 +178,8 @@ function previews(){
     generation?.abort();generation=new AbortController();
     const signal=generation.signal;
     focus=f;
+    const version=group.papers.find(p=>p.id===f.paper)?.v;
+    focusRevision=version;
     const url=urlOf(group,f),name=titleOf(f);
     const paper=group.papers.find(d=>d.id===f.paper);
     const heading=paper&&f.caption?paper.name:name;
@@ -227,6 +231,7 @@ function previews(){
         const [art,dimensions]=await illustration(f,url,signal,true);
         if(signal.aborted)return;
         describe(dimensions);body.replaceChildren(art);
+        notes.attach(group,f,paper,art,signal);
       }else{
         const data=await api(url);
         if(signal.aborted)return;
@@ -284,7 +289,7 @@ function previews(){
         else{
           if(!images.some(f=>keyOf(f)===keyOf(focus))&&canDraw(focus))images=catalog.filter(canDraw);
           const changed=images.length!==prior.length||images.some((f,i)=>keyOf(f)!==keyOf(prior[i])||f.v!==prior[i].v);
-          if(current.v!==focus.v||titleOf(current)!==titleOf(focus)||(changed&&canDraw(focus)))show(current);
+          if(current.v!==focus.v||group.papers.find(p=>p.id===current.paper)?.v!==focusRevision||titleOf(current)!==titleOf(focus)||(changed&&canDraw(focus)))show(current);
           else if(canDraw(focus))filmstrip(current);
         }
       }
@@ -440,7 +445,7 @@ export function projectSpace(ui){
     tabs.append(trail);
     for(const [key,[title]] of Object.entries(kinds)){
       if(key!==tab&&!g[key==="papers"?"documents":key])continue;
-      const item=el("a","",title);item.href=href(key);item.dataset.tab=key;
+      const item=el("a","",T(title));item.href=href(key);item.dataset.tab=key;
       item.append(el("small","",contents[key].length));
       if(key===tab)item.setAttribute("aria-current","page");
       tabs.append(item);
@@ -496,7 +501,7 @@ export function projectSpace(ui){
       if(!list.length||(tab!=="overview"&&tab!==key)||(source&&tab==="overview"&&["notes","data"].includes(key)))continue;
       count+=list.length;
       const section=el("section","projectSection "+key),heading=el("div","blockTitle");
-      const caption=el("h2","",title);heading.append(icon(glyph),caption,el("small","",list.length));
+      const caption=el("h2","",T(title));heading.append(icon(glyph),caption,el("small","",list.length));
       const grid=el("div","sectionGrid");
       const n=tab==="overview"?({papers:4,figures:8,tables:5,notes:4,data:4})[key]:limit;
       if(tab==="overview"&&n<list.length){

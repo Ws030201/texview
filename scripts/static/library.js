@@ -1,14 +1,14 @@
-import {T,english,toggleLanguage,pageCount,countText} from "./language.js";
+import {T,labels,english,toggleLanguage,pageCount,countText} from "./language.js";
 import {$,api,base,button,el,fail,fileUrl,icon,initIcons,label,qs,size,store,toast} from "./common.js";
 import {projectSpace} from "./project.js";
 import {comparisonIds,matchesTerms,pageFor,paperOptions,paperPath,readingLabel,recent,recentPaper,updated} from "./shelf-state.js";
 import {quickOpen} from "./shelf-search.js";
 import {copyText} from "./feedback.js";
 initIcons();
-const filters={all:T("全部项目"),updates:T("有更新"),starred:T("已收藏"),archived:T("已归档")};
-const states={assets:T("有资料"),empty:T("待添加"),mixed:T("部分待核对"),ready:T("可阅读"),pending:T("正在写入"),missing:T("等待 PDF"),scanning:T("同步中"),stale:T("待重新编译"),ambiguous:T("待选 PDF"),unavailable:T("目录不可用")};
-const locale=english?"en":"zh-CN";
-const byName=new Intl.Collator(locale,{numeric:true,sensitivity:"base"});
+const filters=labels({all:"全部项目",updates:"有更新",starred:"已收藏",archived:"已归档"});
+const states=labels({assets:"有资料",empty:"待添加",mixed:"部分待核对",ready:"可阅读",pending:"正在写入",missing:"等待 PDF",scanning:"同步中",stale:"待重新编译",ambiguous:"待选 PDF",unavailable:"目录不可用"});
+let locale=english?"en":"zh-CN";
+let byName=new Intl.Collator(locale,{numeric:true,sensitivity:"base"});
 const all=selector=>Array.from(document.querySelectorAll(selector));
 const hasUpdate=g=>g.papers.some(updated);
 let viewedChanges=0;
@@ -359,7 +359,8 @@ function selection(){
   }
   $("batch").hidden=!n;
   $("batchPair").hidden=!active||n!==2;
-  $("selected").textContent=T("已选 ")+n+(active?T(" 篇"):T(" 项"))+(n>shown?" · "+(n-shown)+T(" 篇不在结果中"):"");
+  $("selected").textContent=(english?n+" selected":T("已选 ")+n+(active?" 篇":" 项"))+
+    (n>shown?" · "+(n-shown)+T(" 篇不在结果中"):"");
   const topPair=document.querySelector(".openPair");
   if(topPair)topPair.hidden=!!n;
   $("batch").classList.toggle("hasHidden",n>shown);
@@ -720,9 +721,7 @@ async function sync(force=false){
       }else detail=null;
       csrf=res.csrf;organize=res.organize;etag=res.h;
       site=!!res.site;canOrganize=!!res.canOrganize;
-      $("rights").textContent=organize?T("可整理项目清单"):canOrganize?T("只读 · 可切换整理权限"):T("仅可查看与下载");
-      $("account").classList.toggle("organizer",canOrganize&&organize);
-      label($("account"),canOrganize?(organize?T("切回只读或退出登录"):T("开启整理权限或退出登录")):T("访问权限与退出登录"));
+      accessLabels();
       seen=true;render();previousVisits=viewState();
       if(incoming.length&&!editing){
         toast(incoming.length===1?T("已加入 · ")+incoming[0].name:T("已加入 ")+incoming.length+T(" 个项目"),T("查看"),()=>{
@@ -743,11 +742,26 @@ async function sync(force=false){
     if(id===pollId){$("sync").classList.remove("working");timer=setTimeout(()=>sync(),3000)}
   }
 }
-label($("language"),english?"切换为中文":"Switch to English").textContent=english?"中文":"EN";
-$("language").onclick=toggleLanguage;
+function accessLabels(){
+  $("rights").textContent=organize?T("可整理项目清单"):canOrganize?T("只读 · 可切换整理权限"):T("仅可查看与下载");
+  $("account").classList.toggle("organizer",canOrganize&&organize);
+  label($("account"),canOrganize?(organize?T("切回只读或退出登录"):T("开启整理权限或退出登录")):T("访问权限与退出登录"));
+}
+document.addEventListener("texview:language",()=>{
+  locale=english?"en":"zh-CN";
+  byName=new Intl.Collator(locale,{numeric:true,sensitivity:"base"});
+  theme();sidebar(document.body.classList.contains("compactRail"));
+  if($("connection").className)connection($("connection").classList.contains("online"));
+  if(seen){
+    const viewport=document.querySelector("main"),top=viewport.scrollTop;
+    accessLabels();render();viewport.scrollTop=top;
+  }
+  if(!$("failure").hidden)$("failure").textContent=T("连接暂时中断，请检查网络或启动器。恢复后会自动同步。");
+  $("toast").hidden=true;
+});
 $("account").onclick=()=>{
   const parts=[
-    button(english?"切换为中文":"Switch to English",toggleLanguage,"plain"),
+    button(english?"切换为中文":"Switch to English",()=>{$("sheet").close();toggleLanguage()},"plain","globe"),
     el("p","",organize?T("可查看和下载论文，也可收藏、改名和归档。"):T("可查看和下载项目库中的论文与图表。"))
   ];
   const wasOrganizer=organize;
@@ -850,7 +864,7 @@ const picker=quickOpen(()=>{
     {name:T("上次阅读后有更新"),glyph:"layers",run:()=>go("updates")},
     {name:T("已收藏"),glyph:"star",run:()=>go("starred")},
     {name:T("已归档"),glyph:"archive",run:()=>go("archived")},
-    {name:english?"切换为中文":"Switch to English",glyph:"text",run:toggleLanguage},
+    {name:english?"切换为中文":"Switch to English",glyph:"globe",run:toggleLanguage},
     {name:T("切换明暗主题"),glyph:"moon",run:()=>$("appearance").click()},
     {name:T("立即刷新"),glyph:"refresh",run:()=>sync(true)}
   ];

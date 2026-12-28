@@ -2,7 +2,7 @@ import {T} from "./language.js";
 import {$,el,label,button,api,qs,fail,icon,date,base,store} from "./common.js";
 
 export function sourceComparator(app,back,highlight,diagnostics){
-  let current=0;
+  let current=0,relabel=()=>{};
   function draw(rows,split){
     const wrap=el("div","diff "+(split?"split":"unified"));
     const build=(ln,text,kind,other)=>{
@@ -20,6 +20,7 @@ export function sourceComparator(app,back,highlight,diagnostics){
         section=el("details");section.open=true;
         const summary=el("summary");
         summary.append(icon("down"),el("span","",header?header[1]:T("文档起始")));
+        if(!header)summary.lastElementChild.dataset.start="";
         section.append(summary);wrap.append(section);
       }
       const row=el("div","diff-row");
@@ -72,6 +73,14 @@ export function sourceComparator(app,back,highlight,diagnostics){
       reviseButtons(btns,spec);
       bar.replaceChildren(icon("code"),name,count,switchMode,btns,
         label(button("",back,"square","close"),T("返回阅读")));
+      relabel=()=>{
+        switchMode.textContent=split?T("统一"):T("并排");
+        btns.replaceChildren();reviseButtons(btns,spec);
+        label(bar.lastElementChild,T("返回阅读"));
+        const start=$("preview").querySelector("[data-start]");
+        if(start)start.textContent=T("文档起始");
+        if(!result.rows.length)$("preview").querySelector(".hint").textContent=T("两个文件都为空。");
+      };
       render();
       $("preview").scrollTop=0;app.review.index();
     }catch(e){
@@ -117,5 +126,5 @@ export function sourceComparator(app,back,highlight,diagnostics){
     };
     app.modal(T("源码对比"),hint,form);
   }
-  return {show,choose,cancel:()=>{current++}};
+  return {show,choose,relabel:()=>relabel(),cancel:()=>{current++;relabel=()=>{}}};
 }

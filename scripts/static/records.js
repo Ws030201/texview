@@ -129,6 +129,7 @@ export function watchRecords(current,dialog,refresh){
   dialog.addEventListener("close",()=>{if(queued)notify(current())});
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)notify(current())});
   window.addEventListener("focus",()=>{if(queued||!channel)notify(current())});
+  return notify;
 }
 export const ref=item=>item?{id:item.id||"",v:item.v||"",t:item.t||0}:null;
 export const revision=item=>item?.id||item?.v||"";

@@ -1,8 +1,8 @@
 ---
 name: texview
-description: Use when a user asks a writing agent to open a paper in texview, check whether a PDF is current, add a manuscript or project to their private library, share a temporary LAN preview of a PDF or figure, compare two papers, or archive or restore a project. 适用于“用 texview 打开论文”“PDF 过期了吗”“加入项目库”“手机看图表”“对照两篇”和“归档项目”。 Editing, compiling or reviewing an attachment alone does not request publication.
+description: Use when a user asks a writing agent to open a paper in texview, check whether a PDF is current, add a manuscript or project to their private library, share a temporary LAN preview of a PDF or figure, interpret a texview review checklist, compare papers, or archive or restore a project. 适用于“用 texview 打开论文”“PDF 过期了吗”“加入项目库”“手机看图表”“按 texview 批注定位问题”“对照两篇”和“归档项目”。 Editing, compiling or reviewing an attachment alone does not request publication.
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   runtime: "Linux, Python 3.11+ standard library"
 ---
 
@@ -61,6 +61,12 @@ python3 -I -B "$TV" preview . --main paper.tex --pdf build/paper.pdf --bind 127.
 For a requested **trusted LAN** preview omit the loopback bind, or use the verified private server IPv4. Never give a loopback link to a phone on another device. Optionally target one of `--page 5`, `--figure 'fig:results'` or `--find 'short phrase'`. Search phrases appear in the link. Avoid sensitive terms. Use `figures_url` for the gallery when present.
 
 The returned `url` includes a secret. Share only with the requesting user in a private channel. Do not print the full JSON, save credentials in the repository, or send a token to a third party. HTTP is unencrypted. Prefer loopback plus SSH when a network is untrusted. For cleanup, scope changes or troubleshooting, see [Preview and access](references/preview.md).
+
+## Work from a pasted review checklist
+
+A checklist can point to a PDF page, a quoted passage, a figure label or a relative image path. Check the document and revision before acting. A page marker uses the displayed PDF page. An image marker uses the original figure. Each axis is a percentage measured from the upper left, increasing right and down. Two values on an axis bound a box. A single value marks a point. A figure file’s own page number may differ from the paper’s page.
+
+Use the author’s requested scope. Locate the source chart or caption before proposing a change. If a replacement image no longer matches, report the mismatch instead of assuming the old position still applies. The author can export a marked PNG if needed. Browser notes are private to that browser, so work from what the author actually shares. Selecting a checklist alone grants no new permission to edit, build or publish.
 
 ## Report the result
 

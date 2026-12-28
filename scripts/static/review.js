@@ -3,6 +3,7 @@ import {$,el,button,label,toast,fail} from "./common.js";
 import {loadPDF,raster} from "./reader.js";
 import {changes} from "./delta.js";
 import {records,save,erase,ref,pairRecord,watchRecords} from "./records.js";
+import {forgetDrafts} from "./annotations.js";
 import {feedback,changeLabel,pageKey,pageLabel,pretty} from "./feedback.js";
 
 const same=(a,b)=>!!(a&&b&&((a.id&&a.id===b.id)||(a.v&&a.v===b.v)));
@@ -37,6 +38,7 @@ export function reviewDesk(app){
     notice=issue=cursor="";
     banner.hidden=$("changeCount").hidden=true;
     holder.replaceChildren();
+    $("viewNotes").hidden=true;
     app.reading?.rows(null);
   }
   function resolve(ref){
@@ -71,12 +73,12 @@ export function reviewDesk(app){
   function selectPair(left,right,notify=false){
     stop();rows=null;issue=cursor="";viewLimit=80;
     pair={left,right,record:pairRecord(data,left,right)};
-    if(same(left,right))issue=T("这就是你确认的版本。");
-    else if(!left)issue=data.confirmed&&choice==="prior"?T("暂无可用的上一版。"):T("确认此版后，可累计查看后续改动。");
-    else if(!readable(left))issue=T("已保留确认记录。旧 PDF 无快照，无法恢复完整对比。");
-    else if(!readable(right))issue=T("当前版本没有可读的 PDF。");
+    if(same(left,right))issue="这就是你确认的版本。";
+    else if(!left)issue=data.confirmed&&choice==="prior"?"暂无可用的上一版。":"确认此版后，可累计查看后续改动。";
+    else if(!readable(left))issue="已保留确认记录。旧 PDF 无快照，无法恢复完整对比。";
+    else if(!readable(right))issue="当前版本没有可读的 PDF。";
     if(!issue&&(right.file?.doc.numPages>limit()||left.pages>limit())){
-      issue=T("长文档按需检查，可在检查期间继续阅读。");
+      issue="长文档按需检查，可在检查期间继续阅读。";
       if(notify)toast(T("PDF 已更新"),T("检查变化"),()=>{app.openDrawer();app.showTab("history");inspect(true)});
     }else if(!issue&&choice!=="custom")inspect(notify);
     else if(notify)toast(T("PDF 已更新"),earlier()?T("对比上一版"):T("查看记录"),earlier()?previous:()=>{app.openDrawer();app.showTab("history")});
@@ -96,8 +98,8 @@ export function reviewDesk(app){
     id=item.docId;pair=rows=null;loading=true;
     latest={id:item.archive||"",v:app.version||"draft-"+item.v,
             t:(app.data.pdfs||[]).find(p=>p.path===app.pdf)?.mtime||item.mtime,
-            file,title:T("当前版")};
-    if(file)file.rev={...latest,title:T("上次阅读")};
+            file,get title(){return T("当前版")}};
+    if(file)file.rev={...latest,get title(){return T("上次阅读")}};
     draw();
     const state=await records(id);
     if(serial!==generation)return;
@@ -130,13 +132,13 @@ export function reviewDesk(app){
       owned.push(file);
       return file;
     };
-    progress=T("准备检查…");issue="";draw();
+    progress=()=>T("准备检查…");issue="";draw();
     try{
       const [a,b]=files||await Promise.all([load(target.left),load(target.right)]);
       const result=await changes(a.doc,b.doc,raster,signal,(label,n,total)=>{
         if(signal.aborted)return;
-        progress=label+"  "+n+" / "+total;
-        if($("reviewProgress"))$("reviewProgress").textContent=progress;
+        progress=()=>T(label)+"  "+n+" / "+total;
+        if($("reviewProgress"))$("reviewProgress").textContent=progress();
       });
       if(signal.aborted||target!==pair)return;
       rows=result;progress="";
@@ -148,7 +150,7 @@ export function reviewDesk(app){
       }
     }catch(e){
       if(signal.aborted||target!==pair)return;
-      issue=T("未能完成图文检查，请重试或选择其他快照。");
+      issue="未能完成图文检查，请重试或选择其他快照。";
       if(e?.name!=="AbortError")console.warn(T("texview · 页面比较失败"),e?.name||"Error");
       if(notify)toast(T("PDF 已更新 · 旧版数据不完整"));
     }finally{
@@ -220,6 +222,7 @@ export function reviewDesk(app){
   async function clear(){
     const selected=id;
     $("modal").close();
+    forgetDrafts(selected);
     const removed=await erase(selected);
     if(id!==selected)return;
     data=await records(id);
@@ -255,6 +258,7 @@ export function reviewDesk(app){
     $("changeCount").textContent=changedCount;
     if($("changeStep"))$("changeStep").hidden=!changedCount;
     if(!data||!pair||loading){
+      $("viewNotes").hidden=true;
       if(loading)holder.append(el("p","hint",T("正在加载本机审阅记录…")));
       return;
     }
@@ -272,7 +276,7 @@ export function reviewDesk(app){
       if(app.mode==="compare"||app.mode==="history"){app.tools.leave();app.showReader()}
       manual=true;choice=mode.value;
       if(choice==="custom"){
-        selectPair(null,latest);issue=T("请在时间线中勾选两版。");draw();
+        selectPair(null,latest);issue="请在时间线中勾选两版。";draw();
         $("versions").scrollIntoView({block:"start"});
         $("versions").querySelector("input")?.focus();
       }else choose();
@@ -289,15 +293,15 @@ export function reviewDesk(app){
       holder.append(range);
     }
     if(issue){
-      holder.append(el("p","hint",issue));
+      holder.append(el("p","hint",T(issue)));
       if(readable(left)&&readable(right)&&!same(left,right))holder.append(button(T("检查变化"),()=>inspect(),"scan","search"));
     }
     if(!app.caps.preview&&!latest.id&&latest.file&&!data.confirmed)
       holder.append(el("p","hint",T("只读模式不保存 PDF。开启外部跟踪后可恢复跨次对比。")));
     if(progress){
       const box=el("div","review-head");
-      const status=el("small","",progress);status.id="reviewProgress";
-      box.append(status,button(T("取消"),()=>{stop();issue=T("已暂停检查。");draw()}));holder.append(box);
+      const status=el("small","",progress());status.id="reviewProgress";
+      box.append(status,button(T("取消"),()=>{stop();issue="已暂停检查。";draw()}));holder.append(box);
     }
     if(rows){
       const rowHead=el("div","review-head");
@@ -349,11 +353,16 @@ export function reviewDesk(app){
     });
   }
 
+  function figureNotes(target){
+    if(!latest||!data||app.mode!=="pdf")return [];
+    return form.currentNotes(data,latest).filter(x=>x.note.target===target&&!x.stale)
+      .map(({record,note})=>({note,edit:()=>form.annotate(id,record,note,note)}));
+  }
   function diagnostic(d,t){
     if(!data||!pair)return toast(T("请先打开主稿，稍候再添加诊断。"));
     if(notice||!same(pair.right,latest))return toast(T("当前对比与诊断属于不同版本，请先返回最新版。"),T("返回阅读"),app.tools.back);
     form.add(id,pair.record,d,t);
   }
-  return {opened,history,index,custom,previous,position,step,back,reset,confirm,diagnostic,jump,openPair,annotate,
+  return {opened,history,index,figureNotes,custom,previous,position,step,back,reset,confirm,diagnostic,jump,openPair,annotate,
     document:()=>({id,data}),baseline:()=>data?.confirmed,draw};
 }

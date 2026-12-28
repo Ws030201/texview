@@ -53,7 +53,8 @@ class Installation(unittest.TestCase):
         install.install(self.target,True,skill_only=True)
         self.assertEqual({p.name for p in self.target.iterdir()},{"SKILL.md","scripts","agents","references"})
         self.assertTrue((self.target/"agents/openai.yaml").is_file())
-        for name in ("figures.js","reading.js","reading.css","paper-layout.js","feedback.js","records.js"):
+        for name in ("figures.js","reading.js","reading.css","paper-layout.js","feedback.js","records.js",
+                     "annotations.js","annotations.css","figure-notes.js","marks.js","language.js"):
             path=Path("scripts/static")/name
             self.assertEqual((self.target/path).read_bytes(),(install.SOURCE/path).read_bytes())
         install.verify(self.target)

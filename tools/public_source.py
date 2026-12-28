@@ -28,6 +28,8 @@ FILES = {
         agents.md quickstart.md interaction-checks.md distribution.md marketplace.md
         demo-library.png demo-project.png demo-project-mobile.png demo-compare.png
         demo-reader.png demo-reader-mobile.png demo-login.png demo-add.png download-review.png
+        demo-annotation.png demo-annotation-zh.png demo-figure-mobile.png demo-annotation-mobile.png
+        demo-feedback.png login-ssh-en.png
         changes.png chinese.png column-mobile.png diagnostics.png diff.png figure-mobile.png
         gallery-mobile.png gallery.png library-add.png library-dark.png library-grid.png
         library-mobile.png library.png login-dark.png login-mobile.png login-ssh.png login-token.png
@@ -37,7 +39,7 @@ FILES = {
         reader.png versions.png
     """,
     "scripts/static": """
-        app.js common.js compare.js compat.mjs delta.js desk.js diagnostics.js diff.js feedback.js
+        annotations.css annotations.js marks.js figure-notes.js app.js common.js compare.js compat.mjs delta.js desk.js diagnostics.js diff.js feedback.js
         figures.css figures.js index.html language.js library.css library.html library.js project.css project.js login.html mark.svg
         parallel.js parallel.css shelf-state.js shelf-search.js
         navigation.js paper-layout.js reader.js reading.css reading.js records.js review.js start.js
@@ -45,7 +47,7 @@ FILES = {
     """,
     "tests": """
         support.py test_build.py test_collections.py test_core.py test_external.py test_installer.py test_library.py
-        test_login.py test_management.py test_preflight.py test_preview.py test_project_session.py test_site.py test_tracking.py
+        test_login.py test_localization.py test_management.py test_preflight.py test_preview.py test_project_session.py test_site.py test_tracking.py
     """,
     "tools": """
         check_browser.py check_demo.py check_product.py check_launcher.ps1 check_library.py check_library_ssh.py check_live.py

@@ -1,18 +1,16 @@
-import {T,english} from "./language.js";
+import {T,labels,english} from "./language.js";
 import {$,el,button,label,date,toast} from "./common.js";
+import {editComment,annotationPlace,clean,selected,regionSource,topics} from "./annotations.js";
+import {describeRegion,highlight,pageRegion} from "./marks.js";
 import {savePair,revision} from "./records.js";
 
 export const pageKey=row=>(row.a||0)+"/"+(row.b||0);
-const words={added:T("新增"),removed:T("删除"),same:T("未变"),changed:T("修改")};
+const words=labels({added:"新增",removed:"删除",same:"未变",changed:"修改"});
 export function pageLabel(row){
   const pages=row.a&&row.b&&row.a!==row.b?row.a+" → "+row.b:row.b||row.a;
   return T("第 ")+pages+T(" 页");
 }
 export const changeLabel=row=>row.uncertain?T("需核对"):row.visual?T("图文"):words[row.kind];
-const clean=s=>String(s??"").replace(/[\r\n\t]+/g," ").trim()
-  .replace(/(?:https?:\/\/|www\.)\S+/gi,T("[链接已省略]"))
-  .replace(/((?:--|[?&])?(?:token|ticket|csrf|password|passwd|authorization|cookie|secret|api[_-]?key|口令|密码)\s*(?:[:=：]\s*|\s+))(?:bearer\s+)?[^\s,;]+/gi,T("$1[已隐藏]"))
-  .replace(/\b(?:sk-|ghp_|github_pat_)[A-Za-z0-9_-]{12,}/g,T("[已隐藏]"));
 const literal=s=>clean(s).replace(/([\\`*_\[\]<>])/g,"\\$1");
 export const pretty=ref=>ref?.t?date(ref.t):T("未归档");
 const version=ref=>ref?pretty(ref)+" · "+literal(revision(ref)):T("无基线");
@@ -25,7 +23,20 @@ export function annotationsFor(data,right){
   }
   return result.sort((a,b)=>(a.note.page||Infinity)-(b.note.page||Infinity)||a.note.edited-b.note.edited);
 }
-const annotationPlace=note=>note.figure||(T("第 ")+note.page+(note.endPage>note.page?"–"+note.endPage:"")+T(" 页"));
+function markdownNote(note){
+  const parts=[literal(annotationPlace(note))];
+  if(note.figure&&note.page)parts.push(T("第 ")+note.page+T(" 页"));
+  if(note.path&&note.path!==note.figure)parts.push(literal(note.path));
+  if(note.assetPage>1)parts.push(T("图文件页码 ")+note.assetPage);
+  if(note.assetVersion)parts.push(T("图版本 ")+literal(note.assetVersion));
+  if(note.region)parts.push((note.crop?T("页面区域"):regionSource(note))+" · "+
+    describeRegion(pageRegion(note.region,note.crop))+T("（左上为原点）"));
+  if(note.quote)parts.push(T("原文「")+literal(note.quote)+(english?"”":"」"));
+  if(Object.hasOwn(topics,note.topic))parts.push(topics[note.topic]);
+  if(note.urgent)parts.push(T("优先处理"));
+  return "- [ ] "+parts.join(" · ")+" — "+String(note.note).split(/\r?\n/).map(line=>literal(line)
+    .replace(/^([#>+\-]|\d+\.)/,"\\$1")).join("\n  ");
+}
 export function markdown(doc,pair,source=true,annotations=pair.annotations||[]){
   const out=[T("## 论文审阅 · ")+literal(doc),""];
   if(pair.left)out.push(T("- 对照版 ")+version(pair.left));
@@ -36,12 +47,9 @@ export function markdown(doc,pair,source=true,annotations=pair.annotations||[]){
     out.push("- [ ] "+pageLabel(row)+"（"+words[row.kind]+(row.uncertain?T("，页码匹配需核对"):"")+"）"+
       (row.note?" "+literal(row.note):""));
   }
-  const notes=annotations.filter(note=>note.checked!==false);
+  const notes=annotations.filter(selected).sort((a,b)=>Number(!!b.urgent)-Number(!!a.urgent));
   if(notes.length)out.push("",T("### 文中意见"));
-  for(const note of notes){
-    out.push("- [ ] "+literal(annotationPlace(note))+(note.quote?T(" · 原文「")+literal(note.quote)+(english?"”":"」"):"")+
-      " · "+literal(note.note));
-  }
+  for(const note of notes)out.push(markdownNote(note));
   if(source&&pair.diagnostics.length){
     out.push("",T("### 编译诊断"));
     for(const d of pair.diagnostics)out.push("- [ ] "+literal(d.kind)+" · "+literal(d.file)+
@@ -55,11 +63,11 @@ export async function copyText(app,value,message){
     else{
       const area=el("textarea","copy-buffer");
       area.value=value;
-      const parent=$("modal")?.open?$("modalBody"):document.body;
+      const parent=$("modal")?.open?$("modalBody"):document.querySelector("dialog[open]")||document.body;
       parent.append(area);area.focus();area.select();
       try{if(!document.execCommand("copy"))throw new Error()}finally{area.remove()}
     }
-    toast(message);
+    if(app.copied)app.copied(message);else toast(message);
   }catch{
     const area=el("textarea","export");
     area.readOnly=true;area.value=value;
@@ -68,54 +76,83 @@ export async function copyText(app,value,message){
   }
 }
 export const diagnosticKey=d=>JSON.stringify([d.kind,d.file,d.line,clean(d.message)]);
+// Rows are shared by the manuscript review drawer and the project image inspector.
+export function noteRows({notes,id,refresh,edit,open,copyOne,filter}){
+  const group=el("section","reading-notes");
+  const heading=el("div","note-heading");
+  const active=notes.filter(x=>!x.note.done).length;
+  const title=el("strong","",T("文中意见 · ")+notes.length);
+  const choices=el("select","note-filter");
+  choices.setAttribute("aria-label",T("筛选意见"));
+  const modes={all:T("全部"),pending:T("待处理"),figures:T("图表"),priority:T("优先处理"),done:T("已处理")};
+  for(const [v,t] of Object.entries(modes))choices.append(new Option(t,v));
+  choices.value=filter.value||"all";
+  choices.onchange=()=>{filter.value=choices.value;render()};
+  heading.append(title,choices);group.append(heading);
+  const list=el("div","comment-items");
+  const summary=el("small","note-summary",T("待处理")+" "+active+" · "+T("已处理")+" "+(notes.length-active));
+  group.append(summary,list);
+  function render(){
+    list.replaceChildren();
+    for(const {record,note,stale} of notes){
+      if((choices.value==="pending"&&note.done)||(choices.value==="done"&&!note.done)||
+         (choices.value==="figures"&&!note.figure)||(choices.value==="priority"&&(!note.urgent||note.done)))continue;
+      const row=el("div","reading-note"+(note.done?" resolved":""));
+      const check=el("input");check.type="checkbox";check.checked=!stale&&selected(note);check.disabled=!!(note.done||stale);
+      label(check,T("加入清单 · ")+annotationPlace(note));
+      check.onchange=()=>{note.checked=check.checked;savePair(id,record);refresh()};
+      const where=button("",()=>open(record,note),"reading-note-link");
+      const meta=[annotationPlace(note)];
+      if(note.topic&&topics[note.topic])meta.push(topics[note.topic]);
+      if(note.region)meta.push(describeRegion(note.region).split(" · ")[0]);
+      const place=el("b","",meta.join(" · "));
+      if(note.urgent&&!note.done)place.prepend(el("i","",T("优先")));
+      where.title=[...meta,note.note].join(" · ");
+      where.append(place,el("span","",note.note));
+      if(stale)where.append(el("small","stale-note",T("图文件已更换，已从清单排除。")));
+      const tools=el("div","reading-note-tools");
+      tools.append(label(button("",()=>edit(record,note),"square","note"),T("编辑此条意见")),
+        label(button("",()=>copyOne(record,note),"square","copy"),T("仅复制这条意见")));
+      const done=button(note.done?T("重新打开"):T("标为已处理"),()=>{
+        note.done=!note.done;savePair(id,record);refresh();
+      },"resolve-note",note.done?"restore":"check");
+      tools.append(done);
+      row.append(check,where,tools);list.append(row);
+    }
+    if(!list.childElementCount)list.append(el("p","hint",T("此筛选下没有意见。")));
+  }
+  render();
+  return group;
+}
+export const justOne=(record,note)=>({left:record.left,right:record.right,pages:{},diagnostics:[],
+  annotations:[{...note,checked:true,done:false}]});
+
 export function feedback(app,refresh){
+  const filter={};
+  const currentNotes=(data,right)=>annotationsFor(data,right).map(entry=>({
+    ...entry,stale:!!(right.v===app.version&&entry.note.assetVersion&&!app.figures.matches(entry.note))
+  }));
   const copy=(pair,annotations)=>copyText(app,markdown((app.data.name||app.project)+" / "+(app.main||app.pdf),pair,app.caps.source,annotations),T("已复制 Markdown 审阅清单"));
   function annotate(id,record,context,existing=null){
-    const title=annotationPlace(context);
-    const area=el("textarea","opinion");area.id="commentText";
-    area.setAttribute("aria-label",T("给 Agent 的修改意见"));
-    area.maxLength=800;area.placeholder=T("希望 Agent 怎么改？");
-    area.value=existing?.note||"";
-    const body=el("div","remark-body");
-    const include=el("input");include.type="checkbox";include.checked=!!existing?.quote;
-    const quote=clean(context.quote||"").slice(0,300);
-    if(quote){
-      const option=el("label","quote-option");
-      option.append(include,el("span","",T("将这段原文附在意见里")));
-      body.append(el("blockquote","",quote),option);
-    }
-    const actions=el("div","note-controls");
-    const submit=button(T("保存意见"),()=>{
-      const text=clean(area.value);
-      if(!text)return;
-      const uid=existing?.uid||Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join("-");
-      const saved={uid,page:context.page||0,endPage:context.endPage||0,figure:clean(context.figure||"").slice(0,180),
-        target:context.target||"",ratio:context.ratio||0,column:context.column||0,
-        note:text,checked:true,edited:Date.now()};
-      if(include.checked&&quote)saved.quote=quote;
-      record.annotations??=[];
-      if(existing)record.annotations[record.annotations.indexOf(existing)]=saved;
-      else record.annotations.push(saved);
-      savePair(id,record);$("modal").close();refresh();
-      const all=annotationsFor(app.review.document().data||{pairs:{}},record.right).map(x=>x.note);
-      toast(T("已保存 · ")+title,T("复制清单"),()=>copy(record,all));
-    },"primary","check");
-    submit.id="saveComment";
-    const remove=button(T("移除意见"),()=>{
-      record.annotations=record.annotations.filter(x=>x!==existing);
-      savePair(id,record);$("modal").close();refresh();
-    },"bad");
-    const count=el("small","grow");
-    area.oninput=()=>{submit.disabled=!area.value.trim();count.textContent=area.value.length+" / 800"};
-    area.oninput();
-    area.onkeydown=e=>{if(!e.isComposing&&e.key==="Enter"&&(e.ctrlKey||e.metaKey))submit.click()};
-    const newer=el("p","");newer.id="remarkUpdates";newer.hidden=true;
-    newer.textContent=T("项目有更新。此条意见将保留在打开时的版本。");
-    if(existing)actions.append(remove);
-    actions.append(count,submit);
-    body.append(area,el("p","",T("意见只保存在当前浏览器。复制清单后可交给 Agent。")),newer,actions);
-    app.modal(title+" · "+(existing?T("编辑意见"):T("写意见")),body);
-    $("modal").dataset.view="remark";area.focus();
+    const isCurrent=record.right?.v===app.version&&app.mode==="pdf"&&app.reader.file;
+    const preview=context.preview||(isCurrent&&(context.figure?app.figures.previewFor(context):async signal=>{
+      const {raster}=await import("./reader.js");
+      if(signal.aborted)return;
+      const pdfPage=await isCurrent.doc.getPage(context.page);
+      const width=pdfPage.getViewport({scale:1}).width;
+      if(signal.aborted)return;
+      const node=await raster(pdfPage,1700/width,3600000,task=>{
+        signal.addEventListener("abort",()=>task.cancel(),{once:true});
+      });
+      return {node};
+    }));
+    editComment({app,id,record,context,existing,preview,onChange:(saved,continuing)=>{
+      refresh();
+      if(continuing)return;
+      if(!saved){toast(T("已移除意见"));return}
+      const all=currentNotes(app.review.document().data||{pairs:{}},record.right).filter(x=>!x.stale).map(x=>x.note);
+      toast(T("已保存 · ")+annotationPlace(saved),T("复制清单"),()=>copy(record,all));
+    }});
   }
 
   function note(id,pair,row){
@@ -203,35 +240,42 @@ export function feedback(app,refresh){
   }
   function draw(id,pair,data,clear){
     const actions=el("div","review-actions");
-    const notes=annotationsFor(data,pair.right);
+    const notes=currentNotes(data,pair.right),valid=notes.filter(x=>!x.stale).map(x=>x.note);
     const count=Object.values(pair.pages).filter(v=>v.checked).length+(app.caps.source?pair.diagnostics.length:0)+
-      notes.filter(x=>x.note.checked!==false).length;
+      valid.filter(selected).length;
+    if(id!==filter.id||filter.v!==pair.right.v)Object.assign(filter,{id,v:pair.right.v,value:"all"});
     const countLabel=$("quickNote").querySelector("em");
+    const viewNotes=label($("viewNotes"),T("查看所有意见")+" · "+notes.length);
+    viewNotes.hidden=!notes.length;
+    viewNotes.onclick=e=>{
+      e.stopPropagation();app.openDrawer();app.showTab("history");
+      document.querySelector(".reading-notes")?.scrollIntoView({block:"start"});
+    };
     countLabel.textContent=notes.length;countLabel.hidden=!notes.length;
-    const copyList=button(T("复制清单")+(count?" · "+count:""),()=>copy(pair,notes.map(x=>x.note)),"","copy");
+    const copyList=button(T("复制清单")+(count?" · "+count:""),()=>copy(pair,valid),"","copy");
     copyList.id="copyList";copyList.disabled=!count;
     copyList.title=T("将勾选的页面、意见及诊断复制为 Markdown");
     const log=button(T("本机记录"),()=>history(id,data,clear),"","history");
     actions.append(copyList,log);
     if(!notes.length)return actions;
-    const group=el("section","reading-notes");
-    group.append(el("strong","",T("文中意见 · ")+notes.length));
-    for(const {record,note:comment} of notes){
-      const row=el("div","reading-note");
-      const check=el("input");check.type="checkbox";check.checked=comment.checked!==false;
-      check.setAttribute("aria-label",T("加入清单 · ")+annotationPlace(comment));
-      check.onchange=()=>{comment.checked=check.checked;savePair(id,record);refresh()};
-      const edit=label(button("",()=>annotate(id,record,comment,comment),"square","note"),T("编辑此条意见"));
-      const open=button("",()=>{
-        if(app.mode!=="pdf"){annotate(id,record,comment,comment);return}
+    const group=noteRows({notes,id,refresh,filter,
+      edit:(record,note)=>annotate(id,record,note,note),
+      open:(record,note)=>{
+        if(app.mode!=="pdf"||app.version!==record.right.v){annotate(id,record,note,note);return}
         app.closeDrawer();
-        if(comment.figure)app.figures.target(comment.target||comment.figure);
-        else app.reader.jump(comment.page,comment.ratio||0,comment.column||0);
-      },"reading-note-link");
-      open.append(el("b","",annotationPlace(comment)),el("span","",comment.note));
-      row.append(check,open,edit);group.append(row);
-    }
-    group.append(actions);return group;
+        if(note.figure){app.figures.target(note.target||note.figure,note);return}
+        const box=note.region,reader=app.reader;
+        const y=box?Math.max(0,box.y-.15):note.ratio||0;
+        reader.jump(note.page,y,box?+(box.x+box.w/2>=.5):note.column||0);
+        const sheet=reader.sheets[note.page-1];
+        if(box&&sheet){
+          if(!reader.fitted())reader.node.scrollLeft=sheet.offsetLeft+(box.x+box.w/2)*sheet.offsetWidth-reader.node.clientWidth/2;
+          highlight(sheet,box);
+        }
+      },
+      copyOne:(record,note)=>copy(justOne(record,note))
+    });
+    group.insertBefore(actions,group.querySelector(".comment-items"));return group;
   }
-  return {note,toggle,add,draw,annotate};
+  return {note,toggle,add,draw,annotate,currentNotes};
 }

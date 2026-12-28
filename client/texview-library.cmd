@@ -375,13 +375,14 @@ $texviewPage = @'
   let theme,language;
   try{theme=JSON.parse(localStorage.getItem("texview.2.theme"))}catch{}
   try{language=JSON.parse(localStorage.getItem("texview.2.language"))}catch{}
-  const preferred=url.searchParams.get("lang");
+  const preferred=url.searchParams.get("lang")==="zh"?"zh-CN":url.searchParams.get("lang");
   if(["en","zh-CN"].includes(preferred)){
     language=preferred;
     try{localStorage.setItem("texview.2.language",JSON.stringify(language))}catch{}
     url.searchParams.delete("lang");history.replaceState(null,"",url);
   }
-  document.documentElement.lang=(language==="en"||(!language&&navigator.language?.startsWith("en")))?"en":"zh-CN";
+  const locale=(navigator.languages||[navigator.language]).find(name=>/^(zh|en)(-|$)/i.test(name));
+  document.documentElement.lang=["en","zh-CN"].includes(language)?language:/^zh/i.test(locale)?"zh-CN":"en";
   document.documentElement.dataset.theme=theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
 }
 </script>
@@ -423,7 +424,7 @@ aside::before{content:"";position:absolute;inset:-80px -140px -100px -70px;z-ind
 aside h2{font-family:"Songti SC","Noto Serif CJK SC","SimSun",serif;font-size:25px;letter-spacing:.02em;line-height:1.5;font-weight:650}
 aside p{color:var(--muted);font-size:14px;margin-top:8px;line-height:1.9}
 #theme{position:absolute;right:22px;top:20px;color:var(--muted);width:36px;height:36px;border-radius:50%;z-index:2}
-#language{position:absolute;right:68px;top:20px;height:38px;padding:0 9px;border-radius:12px;background:transparent;color:var(--accent);z-index:2;font-size:13px;font-weight:650}
+#language{display:inline-flex;gap:6px;align-items:center;position:absolute;right:68px;top:20px;height:40px;padding:0 9px;border-radius:12px;background:transparent;color:var(--accent);z-index:2;font-size:13px;font-weight:650}
 #language:hover,#theme:hover{background:var(--soft);color:var(--accent)}
 [data-theme=dark] #moon,[data-theme=light] #sun{display:none}
 .panel{padding:60px clamp(36px,5.1vw,74px) 50px;display:flex;flex-direction:column;justify-content:center;min-width:0}
@@ -474,6 +475,7 @@ details p{margin:8px 0 0;line-height:1.75}
   #illustration,.legend{display:none}
   .panel{display:block;padding:28px}h1{font-size:23px}
   #theme{top:23px;right:19px}
+  #language{top:22px;right:62px}
   .intro{margin-bottom:22px}
   .box input{font-size:16px}
 }
@@ -481,6 +483,8 @@ details p{margin:8px 0 0;line-height:1.75}
   body{padding:12px 8px}
   aside{padding:19px 20px}.panel{padding:22px 19px}
   #theme{top:17px;right:14px}
+  #language{top:16px;right:54px}
+  #language svg{display:none}
 }
 </style>
 </head>
@@ -517,13 +521,13 @@ details p{margin:8px 0 0;line-height:1.75}
     </svg>
     <div class="legend"><h2>让阅读跟上每一次改稿</h2><p>在同一处阅读最新论文、查看图表，<br>按项目整理和下载文稿。</p></div>
   </aside>
-  <button id="language" type="button">EN</button>
+  <button id="language" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 4.5 5 13.5 0 18-5-4.5-5-13.5 0-18Z"/></svg><span>English</span></button>
   <button id="theme" type="button" aria-label="切换明暗主题" title="切换明暗主题">
     <svg id="moon" class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A9 9 0 0 1 10 4a9 9 0 1 0 10 10Z"/></svg>
     <svg id="sun" class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg>
   </button>
   <script nonce="{{nonce}}">
-    const english=document.documentElement.lang==="en";
+    let english=document.documentElement.lang==="en";
     const loginText={
       "登录 · texview":"Sign in · texview","连接项目库 · texview":"Connect · texview",
       "打开论文工作区":"Open your workspace","输入访问口令，或重新打开 Agent 发给你的阅读链接。":"Enter your reader password or reopen the private link from your agent.",
@@ -553,26 +557,58 @@ details p{margin:8px 0 0;line-height:1.75}
       "已取消，可修改后重新连接。":"Cancelled. You can edit the connection and try again.",
       "填写服务器地址或 SSH 别名，例如 lab-server。":"Enter a server address or SSH alias, such as lab-server.",
       "请检查用户名，不要包含空格或特殊命令。":"Check the username. Do not include spaces or commands.",
+      "请检查服务器、用户名和 SSH 端口。":"Check your server, username and SSH port.",
+      "未找到系统 OpenSSH 客户端，请先在 Windows 中启用它。":"Enable the Windows OpenSSH client first.",
+      "系统 OpenSSH 启动失败，请检查客户端安装。":"OpenSSH could not start. Check the Windows client installation.",
+      "认证等待超时，请重新连接。":"Sign-in timed out. Reconnect to retry.",
+      "SSH 连接中断，请重试。":"SSH disconnected. Try again.",
+      "请查看启动器窗口中的 SSH 提示，检查用户名、地址、端口和密码，并确认该账户已安装 texview 技能。":"Check the SSH prompt, username, address, port and password. Verify that this account has the texview skill installed.",
+      "服务端暂时无法分配端口，请重试。":"The server could not assign a port. Try again.",
+      "无法确认项目库身份，请检查 SSH 端口转发权限后重试。":"Could not verify the library. Check SSH port forwarding permissions.",
+      "未收到项目库启动信息，请检查远端技能版本。":"No library response. Check the installed texview version.",
+      "本机连接出现错误，请检查启动器窗口后重试。":"Check the launcher window for connection details and try again.",
+      "浏览器连接已中断，请重试。":"Browser disconnected. Try again.",
+      "无法识别此操作。":"Unknown action.",
       "SSH 端口需在 1 至 65535 之间。":"Use an SSH port from 1 to 65535.","正在启动本机 OpenSSH…":"Starting local OpenSSH…"
     };
     const L=s=>english&&Object.hasOwn(loginText,s)?loginText[s]:s;
     const switcher=document.getElementById("language");
-    switcher.textContent=english?"中文":"EN";switcher.title=english?"切换为中文":"Switch to English";
-    switcher.onclick=()=>{
-      try{localStorage.setItem("texview.2.language",JSON.stringify(english?"zh-CN":"en"))}catch{}
-      location.reload();
-    };
     document.addEventListener("DOMContentLoaded",()=>{
-      if(!english)return;
-      document.title=L(document.title);
+      const title=document.title,labels=[];
       const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
       while(walker.nextNode()){
-        const node=walker.currentNode,raw=node.nodeValue.trim();
-        if(Object.hasOwn(loginText,raw))node.nodeValue=node.nodeValue.replace(raw,()=>L(raw));
+        const node=walker.currentNode,source=node.nodeValue,raw=source.trim();
+        if(node.parentElement.closest("script,style,#language,#message,#preview,#buttonText,#reveal"))continue;
+        if(Object.hasOwn(loginText,raw))labels.push(()=>node.nodeValue=source.replace(raw,()=>L(raw)));
       }
       for(const field of ["title","aria-label","placeholder"]){
-        for(const node of document.querySelectorAll("["+field+"]"))node.setAttribute(field,L(node.getAttribute(field)));
+        for(const node of document.querySelectorAll("["+field+"]")){
+          const source=node.getAttribute(field);
+          if(Object.hasOwn(loginText,source))labels.push(()=>node.setAttribute(field,L(source)));
+        }
       }
+      function apply(lang){
+        document.documentElement.lang=lang;english=lang==="en";
+        switcher.lang=english?"zh-CN":"en";
+        switcher.querySelector("span").textContent=english?"中文":"English";
+        switcher.title=english?"切换为简体中文":"Switch to English";
+        switcher.setAttribute("aria-label",switcher.title);
+        document.title=L(title);
+        for(const draw of labels)draw();
+        document.dispatchEvent(new Event("texview:language"));
+      }
+      switcher.onclick=()=>{
+        apply(english?"zh-CN":"en");
+        try{localStorage.setItem("texview.2.language",JSON.stringify(document.documentElement.lang))}catch{}
+      };
+      window.addEventListener("storage",event=>{
+        if(event.key!=="texview.2.language")return;
+        try{
+          const value=JSON.parse(event.newValue);
+          if(value==="en"||value==="zh-CN")apply(value);
+        }catch{}
+      });
+      apply(document.documentElement.lang);
     });
     document.getElementById("theme").onclick=()=>{
       const root=document.documentElement;
@@ -659,13 +695,21 @@ details p{margin:8px 0 0;line-height:1.75}
         e.preventDefault();user.value=m[2];server.value=m[3];port.value=m[1]||"";
         advanced(!!m[1]);notice.hidden=true;preview();
       });
+      let lastNotice,connecting=false,opening=false;
+      document.addEventListener("texview:language",()=>{
+        preview();
+        $("buttonText").textContent=L(opening?"正在打开项目库…":connecting?"正在连接…":"连接并打开项目库");
+        if(lastNotice&&!notice.hidden)message(...lastNotice);
+      });
       function message(text,error=false,title=""){
+        lastNotice=[text,error,title];
         notice.hidden=!text;notice.className="notice"+(error?" error":"");
         notice.textContent="";
         if(title){const h=document.createElement("strong");h.textContent=L(title);notice.append(h)}
         notice.append(L(text));
       }
       function pending(active){
+        connecting=active;
         $("fields").disabled=$("enter").disabled=active;
         $("cancel").hidden=$("busy").hidden=!active;
         $("arrow").hidden=active;$("buttonText").textContent=L(active?"正在连接…":"连接并打开项目库");
@@ -700,9 +744,9 @@ details p{margin:8px 0 0;line-height:1.75}
           if(s.state==="connected"){
             if(!Number.isInteger(s.localPort)||s.localPort<1024||s.localPort>65535||!/^[A-Za-z0-9_-]{32}$/.test(s.ticket))return unavailable();
             try{sessionStorage.removeItem(session)}catch{}
-            $("cancel").hidden=true;$("buttonText").textContent=L("正在打开项目库…");
+            opening=true;$("cancel").hidden=true;$("buttonText").textContent=L("正在打开项目库…");
             message(s.warning||"已连接，正在载入论文。");
-            location.replace("http://127.0.0.1:"+s.localPort+"/?ticket="+s.ticket+(english?"&lang=en":""));
+            location.replace("http://127.0.0.1:"+s.localPort+"/?ticket="+s.ticket+"&lang="+document.documentElement.lang);
             return;
           }
           if(s.state==="connecting"){

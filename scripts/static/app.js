@@ -73,10 +73,13 @@ function showReader(){
   $("book").hidden=!reader.file;
   if(reader.file){
     setReading(true);reader.layout();updateThumbs();
-  }else empty(T("尚未生成 PDF"),T("保存主稿并编译后，此处会自动更新。"));
+  }else empty(()=>[T("尚未生成 PDF"),T("保存主稿并编译后，此处会自动更新。")]);
   status();
 }
-function empty(title,message,action){
+let placeholder;
+function empty(render){
+  placeholder=render;
+  const [title,message,action]=render();
   hideContent();
   setReading(false);
   const area=$("empty");
@@ -158,7 +161,7 @@ function section(title,count,open,folderKey=title){
 }
 function fileGroup(title,items,kind,expanded){
   if(!items?.length)return null;
-  const group=section(title,items.length,expanded);
+  const group=section(title,items.length,expanded,"section/"+kind);
   const folders=new Map();
   const limit=groupLimits.get(kind)||120;
   for(const item of items.slice(0,limit)){
@@ -277,7 +280,7 @@ async function openDocument(main,path,force=false){
     if(!same||!reader.file){
       if(!same)clearFiles();
       app.main=main?.path||"";app.pdf=path||"";
-      empty(T("正在检查外部 PDF"),T("确认文件写入完成后，将自动打开。"));
+      empty(()=>[T("正在检查外部 PDF"),T("确认文件写入完成后，将自动打开。")]);
       tree();status();
     }
     app.review.index();
@@ -305,15 +308,15 @@ async function openDocument(main,path,force=false){
   if(!path){
     app.review.opened(subject,null).catch(fail);
     updateThumbs();
-    const action=app.caps.source&&app.main?button(T("查看源码"),()=>tools.source(app.main),"primary","code"):null;
     if(app.caps.preview){
-      if(main?.ambiguous)empty(T("有多份同名 PDF"),T("请让 Agent 指定本次编译的 PDF。"));
-      else empty(app.data.pendingPdf?T("PDF 尚未写入完整"):T("等待论文编译"),T("生成完整 PDF 后，正文会自动出现在这里。"),main?.figures?.length?
-        button(T("先看图表"),app.figures.start,"primary","picture"):null);
-    }else empty(T("尚未生成 PDF"),app.caps.auto?T("等待编译完成，页面将自动更新。"):T("可在终端编译，或启动时添加 --build。"),action);
+      if(main?.ambiguous)empty(()=>[T("有多份同名 PDF"),T("请让 Agent 指定本次编译的 PDF。")]);
+      else empty(()=>[app.data.pendingPdf?T("PDF 尚未写入完整"):T("等待论文编译"),T("生成完整 PDF 后，正文会自动出现在这里。"),main?.figures?.length?
+        button(T("先看图表"),app.figures.start,"primary","picture"):null]);
+    }else empty(()=>[T("尚未生成 PDF"),app.caps.auto?T("等待编译完成，页面将自动更新。"):T("可在终端编译，或启动时添加 --build。"),
+      app.caps.source&&app.main?button(T("查看源码"),()=>tools.source(app.main),"primary","code"):null]);
     return;
   }
-  if(!updating)empty(T("正在打开 PDF"),path);
+  if(!updating)empty(()=>[T("正在打开 PDF"),path]);
   try{
     const archived=subject?.archive?"/api/version?"+qs({p:app.project,m:app.subject(),id:subject.archive}):"";
     const load=url=>loadPDF(url,controller,error=>{
@@ -349,7 +352,7 @@ async function openDocument(main,path,force=false){
       toast(T("新版 PDF 暂未就绪，保留上次阅读内容"));
       currentRequest=older.controller;
       showReader();
-    }else empty(T("PDF 暂时无法打开"),e.message,button(T("重试"),()=>openDocument(main,path,true),"primary","refresh"));
+    }else empty(()=>[T("PDF 暂时无法打开"),e.message,button(T("重试"),()=>openDocument(main,path,true),"primary","refresh")]);
     app.last="";
   }
 }
@@ -367,11 +370,11 @@ async function selectProject(p){
   if(!p&&app.caps.library){
     $("libraryHome").href="/";$("libraryHome").title=T("返回项目库");
     $("libraryHome").querySelector("span").textContent=T("项目库");
-    empty(T("这篇论文暂时不可用"),T("项目可能已移除或目录发生变化。请让 Agent 核实后重新加入。"),
-      button(T("返回项目库"),()=>location.assign("/"),"primary","files"));
+    empty(()=>[T("这篇论文暂时不可用"),T("项目可能已移除或目录发生变化。请让 Agent 核实后重新加入。"),
+      button(T("返回项目库"),()=>location.assign("/"),"primary","files")]);
     return;
   }
-  empty(p?T("正在读取项目"):T("没有已加载的项目"),app.caps.library?T("正在同步论文和图表…"):p||T("可通过管理入口添加已授权目录。"));
+  empty(()=>[p?T("正在读取项目"):T("没有已加载的项目"),app.caps.library?T("正在同步论文和图表…"):p||T("可通过管理入口添加已授权目录。")]);
   if(p)await loadIndex();
 }
 async function loadIndex(){
@@ -408,8 +411,8 @@ async function loadIndex(){
       openDocument(m,path);
   }else{
     clearFiles();status();
-    if(app.caps.preview)empty(d.pendingPdf?T("PDF 尚未写入完整"):T("等待论文编译"),T("生成完整 PDF 后，正文会自动出现在这里。"));
-    else empty(T("没有找到主稿或 PDF"),T("保存含有 \\documentclass 的 .tex 文件，或将 PDF 放到项目中。"));
+    if(app.caps.preview)empty(()=>[d.pendingPdf?T("PDF 尚未写入完整"):T("等待论文编译"),T("生成完整 PDF 后，正文会自动出现在这里。")]);
+    else empty(()=>[T("没有找到主稿或 PDF"),T("保存含有 \\documentclass 的 .tex 文件，或将 PDF 放到项目中。")]);
   }
 }
 function pauseForNote(changed){
@@ -534,7 +537,7 @@ $("source").onclick=()=>tools.source(app.main);
 $("compare").onclick=()=>{openDrawer();showTab("history")};
 $("account").onclick=()=>{
   const info=el("p","",app.caps.admin?T("已使用管理口令登录。"):app.caps.preview?T("当前链接仅供阅读这篇论文和相关图表。"):app.caps.source?T("当前可阅读 PDF、源码和诊断。"):T("当前仅可阅读 PDF。"));
-  const content=[info,button(english?"切换为中文":"Switch to English",toggleLanguage,"plain")];
+  const content=[info,button(english?"切换为中文":"Switch to English",()=>{$("modal").close();toggleLanguage()},"plain","globe")];
   if(app.caps.canLogin&&!app.caps.admin){
     const form=el("form"),input=el("input");
     input.type="password";input.placeholder=T("输入管理口令");input.autocomplete="current-password";
@@ -564,6 +567,23 @@ document.addEventListener("keydown",e=>{
   if(["ArrowRight","PageDown","ArrowLeft","PageUp"].includes(e.key)){
     e.preventDefault();reader.turn(["ArrowRight","PageDown"].includes(e.key)?1:-1);
   }
+});
+document.addEventListener("texview:language",()=>{
+  // Redraw the interface only. Retain the loaded PDF, text selection, search, zoom and current review.
+  theme();$("toast").hidden=true;
+  const live=$("live");
+  if(live.classList.contains("online"))live.lastElementChild.textContent=T("同步正常");
+  if(live.classList.contains("error"))live.lastElementChild.textContent=T("重连中");
+  if(app.caps.library){
+    label($("libraryHome"),app.data.groupId?T("返回所属项目"):T("返回项目库"));
+    $("libraryHome").querySelector("span").textContent=app.data.groupId?T("返回项目"):T("项目库");
+  }
+  const tab=$(app.tab),offset=tab.scrollTop;
+  reader.relabel();tree();status();tools.relabel();app.review.draw();app.review.index();
+  if(current().file&&!current().node.hidden)position(current().anchor,current().sheets.length);
+  if(!$("hits").hidden)searchResults(current());
+  app.navigation.update();tab.scrollTop=offset;
+  if(!$("empty").hidden&&placeholder)empty(placeholder);
 });
 desktop(app,current);
 theme();showTab("files");setReading(false);

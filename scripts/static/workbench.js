@@ -37,7 +37,7 @@ export function workbench(app){
     for(const e of entries)if(e.isIntersecting){
       visible.unobserve(e.target);
       const v=pendingCounts.get(e.target);
-      if(v)pageCount(v,e.target);
+      if(v)loadPageCount(v,e.target);
     }
   },{root:$("history"),rootMargin:"200px"});
   let lastMain,seq=0,versions=[],selected=[],commits=[],more=0,loadedURL=false;
@@ -120,7 +120,7 @@ export function workbench(app){
     return date(v.t)+(same?"."+String(Math.floor(v.t*1000)%1000).padStart(3,"0"):"");
   }
   function version(v){
-    return {id:v.id,v:v.pdf_v||"",kind:v.kind,t:v.t,pages:v.pages,title:stampOf(v),url:"/api/version?"+qs({p:app.project,m:app.subject(),id:v.id,v:v.v})};
+    return {id:v.id,v:v.pdf_v||"",kind:v.kind,t:v.t,pages:v.pages,get title(){return stampOf(v)},url:"/api/version?"+qs({p:app.project,m:app.subject(),id:v.id,v:v.v})};
   }
   function redraw(){
     const pane=$("versions"),offset=$("history").scrollTop;
@@ -198,7 +198,7 @@ export function workbench(app){
   }
   const counts=new Map();
   let chain=Promise.resolve();
-  function pageCount(v,node){
+  function loadPageCount(v,node){
     const item=version(v);
     chain=chain.then(async()=>{
       if(!node.isConnected || app.tab!=="history")return;
@@ -207,7 +207,7 @@ export function workbench(app){
           const file=await loadPDF(item.url,undefined,()=>{});
           counts.set(item.url,file.doc.numPages);file.close();
         }
-        v.pages=counts.get(item.url);node.textContent=v.pages+T(" 页 · ")+size(v.size);
+        v.pages=counts.get(item.url);node.textContent=pageCount(v.pages)+" · "+size(v.size);
       }catch{node.textContent=T("页数未知 · ")+size(v.size)}
     });
   }
@@ -256,6 +256,21 @@ export function workbench(app){
     selected=[];versions=[];commits=[];more=0;
     panel.reset();
   }
-  return {compare,back,leave,hidePreview,version,source,history,status,closePanel:panel.close,active:compare.active,fromURL,
+  function relabel(){
+    panel.relabel();
+    if(app.tab==="history")redraw();
+    if(app.mode==="source"){
+      const bar=$("modebar"),top=preview.scrollTop,x=preview.scrollLeft;
+      const hint=bar.querySelector("small");
+      if(hint)hint.textContent=T("只读");
+      const close=bar.querySelector("button");
+      if(close)label(close,T("返回阅读"));
+      locate(selectedLine,true,false);
+      preview.scrollTop=top;preview.scrollLeft=x;
+    }
+    if(app.mode==="diff")diff.relabel();
+    if(app.mode==="compare"||app.mode==="history")compare.relabel();
+  }
+  return {relabel,compare,back,leave,hidePreview,version,source,history,status,closePanel:panel.close,active:compare.active,fromURL,
           changeProject,refresh:()=>panel.refresh()};
 }

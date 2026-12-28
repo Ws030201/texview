@@ -460,7 +460,7 @@
   #bar{gap:1px}
   #rail nav button{font-size:12px}
 }
-#language{font-size:12px;letter-spacing:.01em;font-weight:650;color:var(--accent)}
+
 .library #bar .square,.library .projectTop .square,.library #views .square,.paperActions :is(.paperLink,.getPdf){min-width:40px;min-height:40px}
 :lang(en) #heading #allCheck::after{content:"All"}
 :lang(en) [data-view=grid] .entry .colTime time::before{content:"Updated "}
@@ -474,7 +474,7 @@
   .library #connection span{display:none}
 }
 @media(max-width:760px){
-  #bar #language{display:none}
+  #bar #language{padding-inline:3px}
   :lang(en) #rail nav button{font-size:12px}
   :lang(en) #rail nav{gap:2px}
   :lang(en) .projectScope{font-size:11px}
@@ -519,4 +519,14 @@
   #bar #keyHint,#bar #quick span{display:none}
   .library #quick{padding:0;margin:0;min-width:40px}
   #bar #lookup{flex:1 1 auto;max-width:360px}
+}
+@media(max-width:520px){
+  #bar #connection{display:none}
+  .library #bar #account{margin-left:2px}
+  #bar #lookup input{font-size:16px;width:0}
+  #bar #lookup{padding-inline:6px}
+}
+@media(max-width:400px){
+  #bar #sync{display:none}
+  #bar #lookup>.icon{display:none}
 }

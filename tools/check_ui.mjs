@@ -165,3 +165,38 @@ assert.equal(paperPath("p",{page:7,ratio:.4278,zoom:"column",column:1}),"/?p=p#p
 assert.equal(paperPath("p",{page:3,ratio:-.3,token:"hidden"}),"/?p=p#page=3");
 assert.ok(!JSON.stringify([...storageMock.values()]).includes("paper.pdf"));
 console.log("Per-document resume, local update flags, search and safe page links passed");
+import {region,describeRegion,pageRegion,cropBounds} from "../scripts/static/marks.js";
+import {figureContext,selected} from "../scripts/static/annotations.js";
+import {justOne} from "../scripts/static/feedback.js";
+const box=region(.6,.8,.3,.1);
+assert.deepEqual(box,{x:.3,y:.1,w:.3,h:.7});
+assert.deepEqual(region(-1,-1,2,3),{x:0,y:0,w:1,h:1});
+assert.equal(region(NaN,1),null);
+assert.equal(region(0,Infinity),null);
+assert.deepEqual(region(.2,.9),{x:.2,y:.9,w:0,h:0});
+assert.equal(describeRegion(region(.1,.2)),"左上 · x 10%, y 20%");
+assert.deepEqual(pageRegion(box,{x:.1,y:.2,w:.5,h:.4}),{x:.25,y:.24,w:.15,h:.28});
+for(const mark of [box,region(0,0),region(1,1),region(1,0),region(0,0,1,1)]){
+  const crop=cropBounds(mark);
+  assert(crop.x>=0&&crop.y>=0&&crop.x+crop.w<=1.0001&&crop.y+crop.h<=1.0001);
+  assert(crop.w>0&&crop.h>0&&crop.x<=mark.x&&crop.y<=mark.y);
+}
+const sourceFigure=figureContext({kind:"pdf",label:"fig:flow",id:"v1",path:"plots/a.pdf",page:3,v:"rev-a"});
+assert(!sourceFigure.page);
+assert.equal(sourceFigure.assetPage,3);
+assert.equal(figureContext({label:"figure",path:"../outside.png"}).path,"");
+assert.equal(figureContext({label:"figure",path:"/outside/a.png"}).path,"");
+const urgent={...sourceFigure,region:box,note:"Add units\nKeep labels short",checked:true,urgent:true,topic:"labels"};
+const done={...comment,done:true,note:"Finished request"};
+assert(!selected(done));
+const handoff=markdown("example.pdf",notes,false,[comment,done,urgent]);
+for(const key of ["fig:flow","plots/a.pdf","rev-a","图文件页码 3","优先处理","x 30%–60%, y 10%–80%","左上为原点","Add units\n  Keep labels short"])
+  assert(handoff.includes(key),key);
+assert(handoff.indexOf("fig:flow")<handoff.indexOf("请缩短"));
+assert(!handoff.includes("Finished request"));
+assert(!handoff.includes("data:image"));
+const single=markdown("example.pdf",justOne(notes,done));
+assert(single.includes("Finished request")&&!single.includes("methods.tex")&&!single.includes("确认文字"));
+const excerpt=markdown("table.pdf",notes,false,[{...urgent,excerpt:true,crop:{x:.1,y:.2,w:.5,h:.4},page:2}]);
+assert(excerpt.includes("第 2 页")&&excerpt.includes("页面区域")&&excerpt.includes("x 25%–40%, y 24%–52%"));
+console.log("Page and image markers, excerpt coordinates, priority, resolution, individual handoff and privacy passed");

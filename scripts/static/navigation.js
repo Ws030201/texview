@@ -5,7 +5,7 @@ import {thumbnails} from "./reader.js";
 import {resolveDestination} from "./paper-layout.js";
 
 export function navigation(app,current){
-  const modes=[["outline",T("目录")],["thumbPages",T("缩略图")],["bookmarks",T("书签")]];
+  const modes=[["outline","目录"],["thumbPages","缩略图"],["bookmarks","书签"]];
   const tabs=$("navTabs"),links=[],outlineCache=new WeakMap();
   let mode=store("nav-tab")||"outline",seq=0,stop=()=>{},last=null;
   if(!modes.some(([k])=>k===mode))mode="outline";
@@ -15,7 +15,7 @@ export function navigation(app,current){
     update();
   };
   for(const [key,text] of modes){
-    const link=button(text,()=>select(key));
+    const link=button(T(text),()=>select(key));
     link.setAttribute("aria-controls",key);
     links.push(link);tabs.append(link);
   }
@@ -139,6 +139,7 @@ export function navigation(app,current){
     for(const [key] of modes)$(key).replaceChildren();
   }
   function update(){
+    links.forEach((link,i)=>link.textContent=T(modes[i][1]));
     clear();
     if(app.tab!=="thumbs")return;
     const reader=current();last=reader;
