@@ -63,7 +63,7 @@ class Collections(unittest.TestCase):
         doc=self.add("--main","main.tex","--name","The paper")
         gid=doc["project_id"]
         before=(self.home/"library.json").read_bytes()
-        with mock.patch.object(tv,"walk",side_effect=AssertionError):
+        with mock.patch("texview_core.files.walk",side_effect=AssertionError):
             app,b=self.start()
             project,=b.get("/api/library")["projects"]
             self.assertEqual(project["id"],gid)
@@ -133,7 +133,7 @@ class Collections(unittest.TestCase):
                                                "--pdf","RiverStudy_zh.pdf","--name","RiverStudy（译本）"]))
         parent=self.add("--main","main.tex","--pdf","RiverStudy_en.pdf","--name","Original text")
         before=(self.home/"library.json").read_bytes()
-        with mock.patch.object(tv,"walk",side_effect=AssertionError):
+        with mock.patch("texview_core.files.walk",side_effect=AssertionError):
             app,b=self.start("--organize")
             group,=b.get("/api/library")["projects"]
             self.assertFalse(group["directory"])
@@ -210,7 +210,7 @@ class Collections(unittest.TestCase):
         self.assertEqual(b.get("/api/files?p="+doc["id"])["groupId"],gid)
         self.assertEqual(b.request("/src/"+doc["id"]+"/notes.md")[0],403)
         first=detail["h"]
-        with mock.patch.object(tv,"walk",side_effect=AssertionError):
+        with mock.patch("texview_core.files.walk",side_effect=AssertionError):
             app.scan()
             self.assertEqual(view()["h"],first)
         self.img.write_bytes(b"\x89PNG\r\n\x1a\nNew")
@@ -343,6 +343,64 @@ class Collections(unittest.TestCase):
         self.assertEqual(b.request(next_target)[0],412)
         self.assertEqual(b.request(planned())[0],200)
 
+    def test_bundle_rechecks_access_before_sending_archive(self):
+        grant = self.add("--main", "main.tex")
+        keep = self.add("--pdf", "results/Supplement.pdf")
+        _, browser = self.start()
+        url = "/api/bundle?ids=" + grant["id"] + "," + keep["id"] + "&mode=pdf"
+
+        reads = 0
+
+        def remove_during_read(*args, **kwargs):
+            nonlocal reads
+            reads += 1
+            if reads == 2:
+                self.library.change({"action": "remove", "ids": [grant["id"]]}, local=True)
+            return tv.open_figure(*args, **kwargs)
+
+        with mock.patch("texview_core.downloads.open_figure", side_effect=remove_during_read):
+            code, _, body = browser.request(url)
+        self.assertEqual(reads, 2)
+        self.assertIn(code, (404, 412))
+        self.assertFalse(zipfile.is_zipfile(io.BytesIO(body)))
+        remaining, = browser.get("/api/library")["items"]
+        self.assertEqual(remaining["id"], keep["id"])
+
+    def test_bundle_rechecks_directory_grant_for_loose_images(self):
+        self.output.unlink()
+        self.appendix.unlink()
+        grant = self.add("--project")
+        _, browser = self.start()
+
+        def remove_directory(*args, **kwargs):
+            self.library.change({"action": "remove", "ids": [grant["id"]]}, local=True)
+            return tv.open_figure(*args, **kwargs)
+
+        with mock.patch("texview_core.downloads.open_figure", side_effect=remove_directory):
+            code, _, body = browser.request("/api/bundle?projects=" + grant["project_id"])
+        self.assertIn(code, (404, 412))
+        self.assertFalse(zipfile.is_zipfile(io.BytesIO(body)))
+        self.assertEqual(browser.get("/api/library")["projects"], [])
+
+    def test_bundle_ignores_unrelated_removal(self):
+        paper = self.add("--main", "main.tex")
+        other = self.work / "unselected"
+        manuscript(other)
+        unused = self.library.register(tv.options(["add", str(other)]))
+        app, browser = self.start()
+
+        def remove_other(*args, **kwargs):
+            self.library.change({"action": "remove", "ids": [unused["id"]]}, local=True)
+            return tv.open_figure(*args, **kwargs)
+
+        with mock.patch("texview_core.downloads.open_figure", side_effect=remove_other):
+            code, _, body = browser.request("/api/bundle?ids=" + paper["id"] + "&mode=pdf")
+        self.assertEqual(code, 200)
+        self.assertNotIn(unused["id"], app.shelf.grants)
+        with zipfile.ZipFile(io.BytesIO(body)) as archive:
+            name, = archive.namelist()
+            self.assertEqual(archive.read(name), self.output.read_bytes())
+
     def test_combined_directory_and_paper_are_one_atomic_grant(self):
         with self.assertRaises(ValueError):
             self.add("--project","--main","typo.tex")
@@ -383,7 +441,7 @@ class Collections(unittest.TestCase):
             if not release.wait(5):
                 raise TimeoutError("HTTP reader waited for background directory traversal")
             yield from walk(*args,**kwargs)
-        with mock.patch.object(tv,"walk",slow):
+        with mock.patch("texview_core.files.walk",slow):
             task=threading.Thread(target=app.scan)
             task.start()
             try:
@@ -430,7 +488,7 @@ class Collections(unittest.TestCase):
         for f in b.get("/api/project?id="+gid)["assets"]:
             if f["kind"] in ("csv","markdown"):
                 self.assertTrue(b.get(self.url(gid,f))["partial"])
-        with mock.patch.object(tv,"PROJECT_FILE_LIMIT",2):
+        with mock.patch("texview_core.assets.PROJECT_FILE_LIMIT",2):
             (self.root/"new-file.md").write_text("test")
             app.scan()
             self.assertTrue(b.get("/api/project?id="+gid)["project"]["partial"])

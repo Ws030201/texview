@@ -1,5 +1,4 @@
 import hashlib
-import json
 import os
 import tempfile
 import unittest
@@ -73,7 +72,7 @@ class ProjectTest(unittest.TestCase):
         idx=tv.Index(self.root)
         idx.update()
         old=idx.rev
-        with mock.patch.object(tv,"discover",side_effect=AssertionError):
+        with mock.patch("texview_core.manuscripts.discover",side_effect=AssertionError):
             idx.update()
         self.tex.write_text("plain text")
         idx.update()

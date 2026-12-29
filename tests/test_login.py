@@ -73,7 +73,8 @@ class CleanArchive(unittest.TestCase):
         public_source.stage(self.root, source)
         # Local additions, even under shipped directories, must stay local.
         for name in ("docs/private.png", "client/Open-personal.cmd", "examples/minimal/main.pdf",
-                     "scripts/static/login-old.js", "tools/secret.py", ".env", "library.json"):
+                     "scripts/static/login-old.js", "scripts/texview_core/local.py",
+                     "tools/secret.py", ".env", "library.json"):
             (source / name).write_bytes(b"should-never-be-included")
         archive = self.temp / "src.zip"
         public_source.write_zip(source, archive)
@@ -105,5 +106,5 @@ class CleanArchive(unittest.TestCase):
         (source / "docs").symlink_to(outside, target_is_directory=True)
         with self.assertRaises(ValueError):
             public_source.ordinary(source, Path("docs/photo.png"))
-        with patch.object(public_source, "MANIFEST_SHA256", "0" * 64), self.assertRaises(ValueError):
+        with patch.object(public_source.installation, "MANIFEST_SHA256", "0" * 64), self.assertRaises(ValueError):
             public_source.names(self.root)

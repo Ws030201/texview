@@ -76,9 +76,9 @@ class Launcher(unittest.TestCase):
         self.assertNotIn(str(self.root),json.dumps(info))
         for cmd,kwargs in (("stop",dict(expected="f"*32)),("ticket",dict(managed="bad"))):
             with self.subTest(cmd=cmd),mock.patch.object(tv.socket,"socket"),\
-                    mock.patch.object(tv,"receive",return_value=info),\
-                    mock.patch.object(tv,"peer",return_value=info["pid"]),\
-                    mock.patch.object(tv,"send_control") as send,self.assertRaises(tv.WrongInstance):
+                    mock.patch("texview_core.control.receive",return_value=info),\
+                    mock.patch("texview_core.control.peer",return_value=info["pid"]),\
+                    mock.patch("texview_core.control.send_control") as send,self.assertRaises(tv.WrongInstance):
                 try:
                     tv.query_instance(59008,cmd,**kwargs)
                 finally:
@@ -86,13 +86,13 @@ class Launcher(unittest.TestCase):
 
     def test_keep_running_reattaches_only_via_private_control_socket(self):
         app=tv.App(self.prepare("--keep-running",instance="b"*32))
-        with mock.patch.object(tv,"query_instance",return_value={"id":"b"*32}) as query,\
-                mock.patch.object(tv,"keep_ssh",return_value=0),mock.patch.object(tv,"detached") as fork:
+        with mock.patch("texview_core.cli.query_instance",return_value={"id":"b"*32}) as query,\
+                mock.patch("texview_core.cli.keep_ssh",return_value=0),mock.patch("texview_core.cli.detached") as fork:
             tv.managed_session(app.args,app)
             query.assert_called_once_with(59008,"ticket",expected="b"*32,managed=tv.managed_key(app))
             fork.assert_not_called()
-        with mock.patch.object(tv,"query_instance",side_effect=tv.WrongInstance()),\
-                mock.patch.object(tv,"detached") as fork,self.assertRaises(OSError):
+        with mock.patch("texview_core.cli.query_instance",side_effect=tv.WrongInstance()),\
+                mock.patch("texview_core.cli.detached") as fork,self.assertRaises(OSError):
             try:
                 tv.managed_session(app.args,app)
             finally:

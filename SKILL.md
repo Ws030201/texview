@@ -2,7 +2,7 @@
 name: texview
 description: Use when a user asks a writing agent to open a paper in texview, check whether a PDF is current, add a manuscript or project to their private library, share a temporary LAN preview of a PDF or figure, interpret a texview review checklist, compare papers, or archive or restore a project. 适用于“用 texview 打开论文”“PDF 过期了吗”“加入项目库”“手机看图表”“按 texview 批注定位问题”“对照两篇”和“归档项目”。 Editing, compiling or reviewing an attachment alone does not request publication.
 metadata:
-  version: "1.1.0"
+  version: "1.1.1"
   runtime: "Linux, Python 3.11+ standard library"
 ---
 

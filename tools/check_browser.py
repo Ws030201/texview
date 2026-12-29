@@ -64,7 +64,7 @@ class WebDriver:
             raise AssertionError((expression,self.script("return document.body.innerText.slice(0,750)"))) from None
 
     def size(self,w,h):
-        rect=self.request("/window/rect", {"width":w, "height":h})
+        self.request("/window/rect", {"width":w, "height":h})
         diff=self.script("return [outerWidth-innerWidth,outerHeight-innerHeight]")
         if any(diff):
             self.request("/window/rect", {"width":w+diff[0],"height":h+diff[1]})
@@ -384,7 +384,7 @@ def check_external(b, tmp, http):
         b.script("g('compare').click()")
         return service
     shutil.copyfile(pdfs[0],output)
-    with contextlib.closing(setup()) as service:
+    with contextlib.closing(setup()):
         b.script("g('confirmVersion').click()")
         b.wait("g('confirmVersion').disabled")
         shutil.copyfile(pdfs[1],output)
@@ -397,7 +397,7 @@ def check_external(b, tmp, http):
         b.wait("g('modalBody').textContent.includes('第 2 页')")
         assert not (raw/".texview").exists()
         b.script("g('modalClose').click()")
-    with contextlib.closing(setup("--track-pdf")) as service:
+    with contextlib.closing(setup("--track-pdf")):
         b.wait("document.querySelectorAll('.revision').length===1")
         b.script("g('confirmVersion').click();g('next').click()")
         b.wait("g('confirmVersion').disabled&&g('page').value==='2'")
@@ -406,7 +406,7 @@ def check_external(b, tmp, http):
         assert b.script("return g('page').value==='2'&&!g('book').hidden")
         shutil.copyfile(pdfs[2],output)
         b.wait("document.querySelectorAll('.revision').length===2&&g('changeCount').textContent==='1'&&g('page').value==='2'")
-    with contextlib.closing(setup()) as service:
+    with contextlib.closing(setup()):
         b.wait("g('changeCount').textContent==='1'&&!g('reviewPair').disabled")
         b.script("g('reviewPair').click()")
         b.wait("g('pixels')&&g('leftbook').querySelector('canvas')&&g('sidebook').querySelector('canvas')")

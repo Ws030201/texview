@@ -1,5 +1,21 @@
 # Changes
 
+## 1.1.1 · 2026-12-29
+
+### Keep a large shelf responsive
+
+- Reuse directory handles within each poll. The watcher still detects edits, renamed files, missing outputs and PDF replacements that keep the same timestamp and size.
+- Fetch a compact change token for the shelf. An unrelated PDF changing in the same project no longer interrupts feedback on the paper you are reading.
+- Reuse the same first-page render across shelf cards. Closing the ZIP dialog cancels a pending manifest request or download.
+- Check access again before sending a ZIP. Removing a selected project while packing cancels the archive. Changes to unrelated projects leave the download alone.
+
+### Maintain and repair an installation
+
+- Keep the existing commands, project registry, reading progress and review records. The server now lives in focused modules alongside the original entry point.
+- Run the local paper checker without loading the HTTP server. The installer, offline doctor and release builder share an explicit list of modules and browser assets.
+
+[Code map and benchmark](docs/architecture.md) · [Upgrade checks](docs/distribution.md#existing-installations)
+
 ## 1.1.0 · 2026-12-28
 
 ### Review a specific detail

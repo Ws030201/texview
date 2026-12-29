@@ -2,7 +2,6 @@
 """Install a self-contained skill only on --apply. Dry run is the default."""
 import argparse
 import datetime
-import hashlib
 from pathlib import Path
 import sys
 import tempfile
@@ -11,21 +10,14 @@ SOURCE=Path(__file__).resolve().parents[1]
 if __name__=="__main__":
     sys.dont_write_bytecode=True
     sys.path.insert(0,str(SOURCE))
+from scripts.texview_core.installation import verify_vendor
 from tools import public_source
 
 TARGET=Path.home()/".agents"/"skills"/"texview"
 
 
 def verify(base):
-    vendor=base/"scripts"/"static"/"vendor"/"pdfjs"
-    index=public_source.ordinary(base,public_source.VENDOR/"SHA256SUMS").read_bytes()
-    if hashlib.sha256(index).hexdigest()!=public_source.MANIFEST_SHA256:
-        raise ValueError("PDF.js 清单校验失败")
-    for line in index.decode().splitlines():
-        digest,name=line.split("  ",1)
-        path=public_source.ordinary(base,public_source.VENDOR/name)
-        if not path.is_relative_to(vendor) or digest!=hashlib.sha256(path.read_bytes()).hexdigest():
-            raise ValueError(f"PDF.js 文件校验失败 {name}")
+    verify_vendor(base / "scripts/static")
 
 
 def install(target,apply,skill_only=False,paper_check=False):

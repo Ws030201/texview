@@ -35,4 +35,6 @@ To verify a Windows download, compare `Get-FileHash -Algorithm SHA256 .\texview-
 
 ## Existing installations
 
+Install the complete `scripts/` directory, including `texview_core/` and `static/`. Use `python3 -I -B scripts/texview.py doctor --json` from the installed skill to check both inventories. A missing file or unexpected symlink appears in `missing`. See the [code map](architecture.md) for the shared release inventory.
+
 Review the installer's dry run and backup location. Keep your current project registry and site configuration. Upgrade both backend and frontend at the same time. A running Python process needs a coordinated restart for new backend endpoints. Stop only an instance you own and have selected. The installer does not restart services.

@@ -425,7 +425,8 @@ async function poll(force=false){
   const seq=++poll.sequence;
   clearTimeout(pollTimer);
   try{
-    const s=await api("/api/state"+(app.caps.library&&projectPreference?"?"+qs({p:projectPreference}):""));
+    const scoped=projectPreference&&(app.caps.library||new URLSearchParams(location.search).has("p"));
+    const s=await api("/api/state"+(scoped?"?"+qs({p:projectPreference}):""));
     if(seq!==poll.sequence)return;
     $("live").className="live online";$("live").lastElementChild.textContent=T("同步正常");
     app.session=s.csrf;

@@ -168,7 +168,7 @@ class Preview(unittest.TestCase):
             self.assertEqual(b.request("/api/pair","POST",{})[0],403)
 
     def test_custom_output_missing_and_later_generated(self):
-        with mock.patch.object(tv,"walk",side_effect=AssertionError("unnecessary full scan")):
+        with mock.patch("texview_core.files.walk",side_effect=AssertionError("unnecessary full scan")):
             app=self.preview("--main","main.tex","--pdf","build/job.pdf")
             project=app.project("paper")
             b=self.login(app)
@@ -219,7 +219,7 @@ class Preview(unittest.TestCase):
         with mock.patch.dict(os.environ,{"SSH_CONNECTION":"10.1.1.1 22 192.168.10.25 2222"}):
             args=tv.options(["preview",str(self.root),"--detach"])
             self.assertEqual(args.bind,"192.168.10.25")
-        with mock.patch.dict(os.environ,{"SSH_CONNECTION":""}),mock.patch.object(tv,"lan_ip",return_value="8.8.8.8"):
+        with mock.patch.dict(os.environ,{"SSH_CONNECTION":""}),mock.patch("texview_core.settings.lan_ip",return_value="8.8.8.8"):
             self.assertEqual(tv.lan_preview_ip(),"127.0.0.1")
 
     def test_targeted_links_share_same_listener_and_identity(self):
@@ -250,7 +250,7 @@ class Preview(unittest.TestCase):
         app=self.preview("--main","main.tex","--pdf","output/custom name.pdf",
                          "--find","a private passage","--track-pdf","--port","27654")
         info={**tv.Control(app,27654).info(True),"reused":False}
-        with mock.patch.object(tv,"query_instance",side_effect=tv.NoInstance()), \
+        with mock.patch("texview_core.cli.query_instance",side_effect=tv.NoInstance()), \
              mock.patch.object(tv.subprocess,"run") as start, \
              contextlib.redirect_stdout(io.StringIO()) as printed:
             start.return_value.returncode=0
@@ -275,7 +275,7 @@ class Preview(unittest.TestCase):
         tv.Control(app,25477)
         b=self.login(app)
         ident=b.get("/api/files?p=paper")["mains"][0]["figures"][0]["id"]
-        with mock.patch.object(tv,"qr_matrix",return_value=[[1]]) as matrix:
+        with mock.patch("texview_core.http.qr_matrix",return_value=[[1]]) as matrix:
             status,_,_=b.request("/api/pair","POST",{"page":4,"offset":320,"column":"right","figure":ident})
             self.assertEqual(status,200)
             self.assertTrue(matrix.call_args[0][0].endswith("#page=4&offset=320&column=right&figure="+ident))
@@ -294,7 +294,7 @@ class Preview(unittest.TestCase):
         self.assertIn("?token=",info["url"])
         self.assertNotIn("?token=",ctrl.answer("status")["url"])
         b=self.login(app)
-        with mock.patch.object(tv,"qr_matrix",return_value=[[1]]) as matrix:
+        with mock.patch("texview_core.http.qr_matrix",return_value=[[1]]) as matrix:
             code,_,blob=b.request("/api/pair","POST",{"page":3},{"Host":"untrusted.example"})
         self.assertEqual((code,json.loads(blob)["page"]),(200,3))
         url=matrix.call_args[0][0]
@@ -400,8 +400,8 @@ class Preview(unittest.TestCase):
         self.assertEqual(response["figures_url"],response["url"]+"#figures")
         self.assertTrue(response["reused"])
         self.assertNotIn(app.args.token,str(control.info()))
-        with mock.patch.object(tv,"query_instance",side_effect=tv.NoInstance()), \
-             mock.patch.object(tv,"detached",side_effect=AssertionError("must not start on close")):
+        with mock.patch("texview_core.cli.query_instance",side_effect=tv.NoInstance()), \
+             mock.patch("texview_core.cli.detached",side_effect=AssertionError("must not start on close")):
             args=tv.options(["--close" if s=="--detach" else s for s in self.args])
             with contextlib.redirect_stdout(io.StringIO()) as stdout:
                 tv.preview_session(args,tv.App(args))

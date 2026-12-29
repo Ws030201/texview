@@ -114,8 +114,8 @@ class ManagementTests(unittest.TestCase):
         conn.sendall.assert_not_called()
 
     def test_occupied_port_does_not_build_or_kill(self):
-        with mock.patch.object(tv,"Server",side_effect=OSError(errno.EADDRINUSE,"busy")), \
-                mock.patch.object(tv,"build",side_effect=AssertionError), \
+        with mock.patch("texview_core.cli.Server",side_effect=OSError(errno.EADDRINUSE,"busy")), \
+                mock.patch("texview_core.scheduler.build",side_effect=AssertionError), \
                 mock.patch.object(tv.os,"kill",side_effect=AssertionError), \
                 contextlib.redirect_stderr(io.StringIO()) as err:
             self.assertEqual(tv.main(["serve",str(self.a),"--build"]),1)
@@ -133,11 +133,11 @@ class ManagementTests(unittest.TestCase):
             self.assertEqual(int(pid.read_text()),os.getpid())
             app.stop_event.set()
         srv.handle_request.side_effect=shutdown
-        with mock.patch.object(tv,"Server",return_value=srv), \
+        with mock.patch("texview_core.cli.Server",return_value=srv), \
                 mock.patch.object(tv.Control,"__enter__",lambda self:self), \
                 mock.patch.object(tv.Control,"__exit__",lambda *_:None), \
                 mock.patch.object(tv.signal,"signal"), \
-                mock.patch.object(tv,"build",return_value={"status":"ok"}), \
+                mock.patch("texview_core.scheduler.build",return_value={"status":"ok"}), \
                 contextlib.redirect_stdout(io.StringIO()) as out:
             tv.serve(args,app)
         self.assertIn("http://127.0.0.1:8766/?token=",out.getvalue())
@@ -181,7 +181,7 @@ class ManagementTests(unittest.TestCase):
                 self.assertEqual(Browser(app).request("/?ticket="+ticket)[0],401)
                 channel.close()
             srv.handle_request.side_effect=check
-            with mock.patch.object(tv,"Server",return_value=srv), \
+            with mock.patch("texview_core.cli.Server",return_value=srv), \
                     mock.patch.object(tv.Control,"__enter__",lambda self:self), \
                     mock.patch.object(tv.Control,"__exit__",lambda *_:None), \
                     mock.patch.object(tv.signal,"signal"),mock.patch.object(tv.sys,"stdin",stdin), \
@@ -192,8 +192,8 @@ class ManagementTests(unittest.TestCase):
         self.assertFalse(self.home.exists())
 
     def test_example_port_busy_notifies_launcher_without_running_a_build(self):
-        with mock.patch.object(tv,"Server",side_effect=OSError(errno.EADDRINUSE,"busy")), \
-                mock.patch.object(tv,"build",side_effect=AssertionError), \
+        with mock.patch("texview_core.cli.Server",side_effect=OSError(errno.EADDRINUSE,"busy")), \
+                mock.patch("texview_core.scheduler.build",side_effect=AssertionError), \
                 mock.patch.object(tv.os,"kill",side_effect=AssertionError), \
                 contextlib.redirect_stderr(io.StringIO()) as stderr,contextlib.redirect_stdout(io.StringIO()) as out:
             self.assertEqual(tv.main(["serve","--example","minimal","--ssh-session","--port","51001","--build"]),1)

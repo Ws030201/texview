@@ -1,7 +1,9 @@
 import {T,labels,english,toggleLanguage,pageCount,countText} from "./language.js";
-import {$,api,base,button,el,fail,fileUrl,icon,initIcons,label,qs,size,store,toast} from "./common.js";
+import {$,api,base,button,el,fail,icon,initIcons,label,qs,size,store,toast} from "./common.js";
+import {shelfCovers} from "./shelf-covers.js";
+import {download, shelfDownloads} from "./shelf-downloads.js";
 import {projectSpace} from "./project.js";
-import {comparisonIds,matchesTerms,pageFor,paperOptions,paperPath,readingLabel,recent,recentPaper,updated} from "./shelf-state.js";
+import {indexShelf,comparisonIds,matchesTerms,pageFor,paperOptions,paperPath,readingLabel,recent,recentPaper,updated} from "./shelf-state.js";
 import {quickOpen} from "./shelf-search.js";
 import {copyText} from "./feedback.js";
 initIcons();
@@ -19,13 +21,17 @@ function route(){
   const id=args.get("project"),paper=args.get("paper");
   return {section:Object.hasOwn(filters,from)?from:"all",project:/^[0-9a-f]{20}$/.test(id)?id:"",tab:args.get("tab")||"overview",paper:/^[0-9a-f]{20}$/.test(paper)?paper:""};
 }
-const visits=()=>Array.isArray(store("recentProjects"))?store("recentProjects"):[];
-let current=route().section,active=route().project,tab=route().tab,scope=route().paper,detail=null;
+function visits(){
+  const list=store("recentProjects");
+  return Array.isArray(list)?list:[];
+}
+let {section:current,project:active,tab,paper:scope}=route();
+let detail=null;
 let documentsById=new Map(),previousSearch="",previousScroll=0;
 const chosen=new Set();
 let items=[],visible=[],view=store("library.view")==="list"?"list":"grid";
 let site=false,canOrganize=false;
-let organize=false,csrf="",etag="",seen=false,packing=false,editing=false,menuButton=null;
+let organize=false,csrf="",etag="",seen=false,editing=false,menuButton=null;
 let pollId=0,timer,storageTimer,previousVisits="";
 $("sort").value=store("library.sort")||"updated";
 if(!$("sort").value)$("sort").value="updated";
@@ -55,21 +61,6 @@ function groupSummary(x){
   return [[x.documents,T("篇文稿")],[x.figures,T("张图")],[x.tables,T("个表")],[x.notes,T("份笔记")],[x.data,T("份数据")]]
     .filter(([n])=>n).map(([n,text])=>countText(n,text)).join("  ·  ")||T("等待项目内容");
 }
-function groupStatus(g){
-  if(!g.available)return "unavailable";
-  if(g.scanning||g.papers.some(p=>p.status==="scanning"))return "scanning";
-  if(!g.documents)return g.figures+g.notes+g.data?"assets":"empty";
-  if(g.documents===1)return g.papers[0].status;
-  if(!g.pdfs)return "missing";
-  return g.papers.some(p=>p.status!=="ready")?"mixed":"ready";
-}
-function download(x,compact){
-  const a=label(el("a",compact?"square getPdf":"getPdf"),T("下载 PDF · ")+x.name);
-  a.href="/api/download?"+qs({p:x.id,v:x.v});
-  a.download=x.name+".pdf";a.append(icon("download"));
-  if(!compact)a.append(T("下载 PDF"));
-  return a;
-}
 function timeText(t){
   if(!t)return "—";
   const d=new Date(t*1000),today=new Date();
@@ -93,74 +84,8 @@ function figures(x,cls="figureLink"){
   return a;
 }
 
-// First pages are rendered locally. Limit concurrent workers and the memory cache.
-const thumbs=new Map(),waiting=new Map(),busy=new Map();
-const observe=new IntersectionObserver(entries=>{
-  for(const entry of entries){
-    const node=entry.target;
-    if(entry.isIntersecting&&node.isConnected)waiting.set(node,node.paper);
-    else waiting.delete(node);
-  }
-  draw();
-},{rootMargin:"120px"});
-function cover(x,cls,group){
-  const a=group?groupLink(group,"cover "+cls):link(x,"cover "+cls);
-  a.setAttribute("aria-label",T("打开 ")+(group||x).name);a.tabIndex=-1;
-  a.append(icon(group?"folder":"pdf"));
-  if(x?.pdf){
-    a.dataset.key=x.id+"-"+x.v;
-    a.paper=x;
-    if(thumbs.has(a.dataset.key))paint(a,thumbs.get(a.dataset.key));
-    else observe.observe(a);
-  }
-  return a;
-}
-function paint(node,data){
-  const img=el("img");
-  img.alt="";img.src=data.src;
-  node.replaceChildren(img);
-  node.classList.add("loaded");node.dataset.pages=data.pages;
-  observe.unobserve(node);
-  if(node.classList.contains("heroCover"))progress(node.paper,data.pages);
-}
-function draw(){
-  for(const [node,x] of waiting){
-    if(busy.size>=2)break;
-    const key=node.dataset.key;
-    if(!node.isConnected){waiting.delete(node);continue}
-    if(busy.has(key))continue;
-    waiting.delete(node);
-    if(thumbs.has(key)){paint(node,thumbs.get(key));continue}
-    const controller=new AbortController();
-    busy.set(key,controller);
-    drawOne(x,key,controller).finally(()=>{busy.delete(key);draw()});
-  }
-}
-async function drawOne(x,key,controller){
-  const expire=setTimeout(()=>controller.abort(),22000);
-  try{
-    const {loadPDF,raster}=await import("./reader.js");
-    const file=await loadPDF(fileUrl(x.id,x.pdf,x.v),controller,()=>{});
-    const page=await file.doc.getPage(1);
-    const canvas=await raster(page,480/page.getViewport({scale:1}).width,380000);
-    const data={src:canvas.toDataURL("image/jpeg",.83),pages:file.doc.numPages};
-    thumbs.set(key,data);
-    if(thumbs.size>40)thumbs.delete(thumbs.keys().next().value);
-    for(const node of all(".cover[data-key]")){
-      if(node.dataset.key===key){waiting.delete(node);paint(node,data)}
-    }
-    for(const node of all(".pageCount"))if(node.dataset.key===key)node.textContent=pageCount(data.pages);
-  }catch{
-    // A malformed or in-progress PDF must never block the rest of the shelf.
-  }finally{clearTimeout(expire);controller.abort()}
-}
-function pages(x){
-  const node=el("span","pageCount");
-  node.dataset.key=x.id+"-"+x.v;
-  const known=thumbs.get(node.dataset.key);
-  if(known)node.textContent=pageCount(known.pages);
-  return node;
-}
+const {cover,pages,reset:resetCovers}=shelfCovers({link,groupLink,progress});
+
 // A small, locally drawn contour map sits behind the paper in the reading banner.
 function contours(){
   const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
@@ -370,17 +295,13 @@ function selection(){
   const selected=selectedRows(),totalPDF=active?selected.length:selected.reduce((sum,x)=>sum+x.pdfs,0);
   const images=selected.some(x=>x.freeImages);
   for(const b of [$("batchPDF"),$("batchAll")]){
-    b.disabled=packing||(!totalPDF&&!(images&&b===$("batchAll")));
+    b.disabled=downloads.busy||(!totalPDF&&!(images&&b===$("batchAll")));
     b.title=b===$("batchAll")?T("打包可用的 PDF、插图和题注"):T("仅打包已生成的 PDF");
   }
 }
 function render(){
-  closeMenu();observe.disconnect();waiting.clear();
-  // Release abandoned preview workers without cancelling covers reused by this render.
-  if(busy.size)queueMicrotask(()=>{
-    const remain=new Set(all(".cover[data-key]").map(node=>node.dataset.key));
-    for(const [key,controller] of busy)if(!remain.has(key))controller.abort();
-  });
+  closeMenu();
+  resetCovers();
   const q=$("filter").value.trim().toLocaleLowerCase();
   const activeItems=items.filter(x=>!x.archived);
   const groups={all:activeItems,updates:activeItems.filter(hasUpdate),starred:activeItems.filter(x=>x.starred),archived:items.filter(x=>x.archived)};
@@ -571,81 +492,9 @@ async function change(action,ids,name){
   }catch(err){fail(err);sync(true)}
   finally{editing=false}
 }
-async function bundle(rows,mode){
-  if(packing||!rows.length)return;
-  const papers=!rows[0].papers;
-  if(rows.length>30||(!papers&&rows.reduce((sum,x)=>sum+x.pdfs,0)>30)){toast(T("一次最多打包 30 个项目、30 份 PDF，请减少选择或逐篇下载"));return}
-  const ids=rows.map(x=>x.id).join(",");
-  const params=papers?{ids,v:rows.map(x=>x.v).join(","),mode}:{projects:ids,mode};
-  const scope=papers?T("已选文稿"):rows.length>1?T("已选的 ")+rows.length+T(" 个完整项目"):T("整个项目 · ")+rows[0].name;
-  const inView=active?new Set(visible.map(x=>x.id)):null;
-  const loading=el("p","fine",T("正在核对文件…"));
-  modal(T("核对下载清单"),loading);
-  packing=true;selection();
-  let plan;
-  try{
-    plan=await api("/api/bundle/plan?"+qs(params));
-  }catch(err){
-    if(loading.isConnected&&$("sheet").open){loading.className="accessError";loading.textContent=err.message}
-    return;
-  }finally{packing=false;selection()}
-  if(!loading.isConnected||!$("sheet").open)return;
-  const summary=el("div","zipSummary"),list=el("div","zipList");
-  summary.append(el("strong","",scope),el("span","",plan.papers.length+T(" 篇 PDF · ")+
-    plan.files.filter(f=>f.kind==="figure"||f.kind==="image").length+T(" 张插图 · ")+plan.files.length+T(" 个文件 · ")+size(plan.size)));
-  if(!papers)summary.append(el("small","",mode==="figures"?T("包含可用 PDF、插图与题注，不含笔记、数据或源稿。"):T("包含项目内所有可用的文稿 PDF。")));
-  const outside=plan.papers.filter(d=>inView&&!inView.has(d.id));
-  if(outside.length)summary.append(el("small","zipWarning",outside.length+T(" 篇不在当前结果中，已在下方标出。")));
-  if(plan.partial)summary.append(el("small","zipWarning",T("仅含已成功索引的文件，部分内容可能尚未同步。")));
-  if(plan.skipped.length)summary.append(el("small","zipWarning",T("缺少 PDF，已跳过 ")+plan.skipped.join("、")));
-  function section(title,note,files,warning){
-    const box=el("section","zipSection"),items=el("ul");
-    box.append(el("strong","",title));
-    if(note)box.append(el("small","",note));
-    if(warning)box.append(el("small","zipWarning",warning));
-    for(const f of files){
-      const li=el("li");
-      li.append(el("span","",f.path),el("small","",size(f.size)));
-      items.append(li);
-    }
-    box.append(items);list.append(box);
-  }
-  for(const d of plan.papers){
-    const warning=[outside.includes(d)?T("当前筛选外"):"",d.status==="stale"?T("待重新编译，将下载现有 PDF"):"",
-      d.missing?d.missing+T(" 张图缺失"):""].filter(Boolean).join(" · ");
-    section(d.name,d.pdf,plan.files.filter(f=>f.owner===d.id),warning);
-  }
-  const images=plan.files.filter(f=>f.kind==="image");
-  if(images.length)section(T("项目独立插图"),"",images);
-  const error=el("p","accessError");error.hidden=true;error.setAttribute("role","alert");
-  const back=button(T("取消"),()=>$("sheet").close(),"plain");
-  const confirm=button(T("确认下载 ZIP"),async()=>{
-    if(packing)return;
-    packing=true;confirm.disabled=true;selection();
-    confirm.lastElementChild.textContent=T("正在下载…");
-    const controller=new AbortController(),cancel=()=>controller.abort();
-    $("sheet").addEventListener("close",cancel,{once:true});
-    try{
-      const res=await fetch("/api/bundle?"+qs({...params,expected:plan.digest}),{cache:"no-store",signal:controller.signal});
-      if(!res.ok)throw new Error((await res.json().catch(()=>({}))).error||T("下载失败，请重新核对"));
-      const blob=await res.blob();
-      if(!confirm.isConnected||!$("sheet").open)return;
-      const a=el("a");a.href=URL.createObjectURL(blob);a.download=plan.name;
-      document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
-      $("sheet").close();toast(T("已开始下载 ")+a.download);
-    }catch(err){
-      if(err.name!=="AbortError"&&confirm.isConnected){
-        error.hidden=false;error.textContent=err.message;confirm.hidden=true;back.textContent=T("返回重新选择");
-        sync(true);
-      }
-    }finally{
-      $("sheet").removeEventListener("close",cancel);packing=false;selection();
-    }
-  },"primary","download");
-  confirm.id="confirmDownload";list.tabIndex=0;
-  const actions=el("div","zipActions");actions.append(back,confirm);
-  $("details").replaceChildren(summary,list,error,actions);
-  list.focus({preventScroll:true});
+const downloads=shelfDownloads({modal,selection,refresh:()=>sync(true)});
+function bundle(rows,mode){
+  return downloads.open(rows,mode,active?visible:null);
 }
 function go(sectionName){
   if(active||sectionName!==current){location.hash=sectionName;navigate();return}
@@ -679,7 +528,7 @@ async function sync(force=false){
   clearTimeout(timer);
   if(force)$("sync").classList.add("working");
   try{
-    const state=force||!seen?null:await api("/api/state");
+    const state=force||!seen?null:await api("/api/state?summary=1");
     if(id!==pollId)return;
     const visitState=viewState();
     if(state&&state.h===etag&&state.csrf===csrf&&(!active||detail?.project.id===active)){
@@ -695,7 +544,8 @@ async function sync(force=false){
       const found=projectId&&res.projects.some(x=>x.id===projectId);
       const data=found?await api("/api/project?"+qs({id:projectId})):null;
       if(id!==pollId)return;
-      const incoming=seen?res.projects.filter(x=>!x.archived&&!items.some(y=>x.id===y.id)):[];
+      const previousIds=new Set(items.map(project=>project.id));
+      const incoming=seen?res.projects.filter(x=>!x.archived&&!previousIds.has(x.id)):[];
       // Off-topic additions can wait one poll while a user is choosing a menu item.
       // A changed grant, changed target or revoked login always takes effect now.
       if(!force&&menuButton?.isConnected&&res.csrf===csrf&&organize===res.organize){
@@ -706,14 +556,7 @@ async function sync(force=false){
           connection(true);$("failure").hidden=true;return;
         }
       }
-      documentsById=new Map(res.items.map(d=>[d.id,d]));
-      items=res.projects.map(p=>{
-        const papers=p.ids.map(k=>documentsById.get(k)).filter(Boolean)
-          .sort((a,b)=>Number(a.discovered)-Number(b.discovered)||(b.updated||0)-(a.updated||0)||byName.compare(a.name,b.name));
-        const group={...p,papers,freeImages:p.figures-papers.reduce((n,d)=>n+d.figures,0)};
-        group.status=groupStatus(group);
-        return group;
-      });
+      ({items,documentsById}=indexShelf(res,byName));
       if(!seen&&!store("library.view")&&items.filter(g=>!g.archived).length>=4)view="list";
       if(found&&active===projectId){
         detail=data;

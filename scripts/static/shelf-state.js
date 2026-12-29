@@ -69,3 +69,26 @@ export function comparisonIds(selected,visible){
   const ids=selected.size?[...selected]:visible.map(d=>d.id);
   return ids.length===2&&ids[0]!==ids[1]?ids:[];
 }
+function groupStatus(group) {
+  if (!group.available) return "unavailable";
+  if (group.scanning || group.papers.some(p => p.status === "scanning")) return "scanning";
+  if (!group.documents) return group.figures + group.notes + group.data ? "assets" : "empty";
+  if (group.papers.length !== group.documents) return "scanning";
+  if (group.documents === 1) return group.papers[0].status;
+  if (!group.pdfs) return "missing";
+  return group.papers.some(p => p.status !== "ready") ? "mixed" : "ready";
+}
+
+/** Preserve explicit publications ahead of PDF files discovered in the same directory. */
+export function indexShelf(snapshot, byName) {
+  const documentsById = new Map(snapshot.items.map(doc => [doc.id, doc]));
+  const items = snapshot.projects.map(project => {
+    const papers = project.ids.map(id => documentsById.get(id)).filter(Boolean);
+    papers.sort((a, b) => Number(a.discovered) - Number(b.discovered) ||
+      (b.updated || 0) - (a.updated || 0) || byName.compare(a.name, b.name));
+    const freeImages = project.figures - papers.reduce((total, doc) => total + doc.figures, 0);
+    const group = {...project, papers, freeImages};
+    return {...group, status: groupStatus(group)};
+  });
+  return {items, documentsById};
+}

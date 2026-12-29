@@ -1,7 +1,6 @@
 import os
 from pathlib import Path
 import tempfile
-import time
 import unittest
 from unittest import mock
 
@@ -109,7 +108,7 @@ class Tracking(unittest.TestCase):
             if rel.endswith(".json"):
                 calls.append(rel)
             return original(root,rel,**kwargs)
-        with mock.patch.object(tv,"open_local",side_effect=observe):
+        with mock.patch("texview_core.history.open_local",side_effect=observe):
             self.assertEqual(tv.list_history(p,"main.tex")[0]["id"],first)
             self.assertEqual(calls,[])
             second=publish(b"two")

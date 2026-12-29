@@ -1,4 +1,3 @@
-import os
 import shutil
 import subprocess
 import tempfile
@@ -109,7 +108,7 @@ LaTeX Font Warning: Font shape 'OT1/f/foo/b' undefined
                 first.set()
                 release.wait(3)
             return {"status":"ok"}
-        with mock.patch.object(tv,"build",side_effect=fake):
+        with mock.patch("texview_core.scheduler.build",side_effect=fake):
             app.start()
             for _ in range(8):
                 app.scheduler.submit(p,"main.tex",auto=True)
@@ -142,7 +141,7 @@ LaTeX Font Warning: Font shape 'OT1/f/foo/b' undefined
 
     def test_terminal_timeout_and_bounded_log(self):
         a,p=self.make("--allow-build-button")
-        with mock.patch.object(tv,"build",side_effect=subprocess.TimeoutExpired(["example"],1)):
+        with mock.patch("texview_core.scheduler.build",side_effect=subprocess.TimeoutExpired(["example"],1)):
             a.start()
             a.scheduler.submit(p,"main.tex")
             until(lambda:p.builds["main.tex"]["status"]=="timeout")
@@ -255,7 +254,7 @@ LaTeX Font Warning: Font shape 'OT1/f/foo/b' undefined
                 self.assertIn(r"\documentclass",left)
                 self.assertIn(r"\end{document}",left)
                 return 0,left.replace(r"\begin{document}",r"\def\newmacro{}\begin{document}").encode()
-            with tempfile.TemporaryDirectory() as tmp, mock.patch.object(tv,"run_tool",side_effect=substitute):
+            with tempfile.TemporaryDirectory() as tmp, mock.patch("texview_core.compiler.run_tool",side_effect=substitute):
                 copy=Path(tmp)
                 tv.copy_inputs(p,copy,main)
                 tv.prepare_revision(p,main,spec,copy,copy,tv.BuildLog(),app.stop_event,time.monotonic()+5)

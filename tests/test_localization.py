@@ -3,7 +3,6 @@ import ast
 from collections import Counter
 from html.parser import HTMLParser
 import json
-from pathlib import Path
 import re
 import unittest
 
@@ -55,10 +54,16 @@ class LocalizationTests(unittest.TestCase):
             self.assertFalse({json.loads(k) for k in labels}-self.table.keys(),file)
 
     def test_static_api_errors_are_translated(self):
-        tree=ast.parse((tv.STATIC.parent/"texview.py").read_text())
-        errors={node.args[1].value for node in ast.walk(tree) if isinstance(node,ast.Call)
-                and isinstance(node.func,ast.Name) and node.func.id=="Problem" and len(node.args)>1
-                and isinstance(node.args[1],ast.Constant)}
+        sources = [tv.HERE / "texview.py", *(tv.HERE / "texview_core").glob("*.py")]
+        errors = {
+            node.args[1].value
+            for source in sources
+            for node in ast.walk(ast.parse(source.read_text()))
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+            and node.func.id == "Problem" and len(node.args) > 1
+            and isinstance(node.args[1], ast.Constant)
+        }
+        self.assertTrue(errors, "Check the actual server modules for API messages")
         self.assertFalse(errors-self.table.keys())
         self.assertTrue(all(self.table[k] for k in errors))
 

@@ -182,7 +182,7 @@ class Shelf(unittest.TestCase):
         self.assertFalse(list(self.home.glob(".library-*")))
 
     def test_pin_pdf_no_related_source_or_other_file_access(self):
-        with mock.patch.object(tv,"walk",side_effect=AssertionError):
+        with mock.patch("texview_core.files.walk",side_effect=AssertionError):
             item=self.add(self.pdf)
             a,b=self.serve()
         ident=item["id"]
@@ -263,7 +263,7 @@ class Shelf(unittest.TestCase):
             self.assertTrue(all(n.endswith(".pdf") for n in z.namelist()))
         for url in (path+"&mode=source",path+"&v=stale",path+","+x,"/api/bundle?ids=../secret"):
             self.assertEqual(b.request(url)[0],400,url)
-        with mock.patch.object(tv,"ZIP_LIMIT",10):
+        with mock.patch("texview_core.downloads.ZIP_LIMIT",10):
             self.assertEqual(b.request(path)[0],413)
         with a.packing:
             self.assertEqual(b.request(path)[0],429)
@@ -323,7 +323,7 @@ class Shelf(unittest.TestCase):
         doc=self.word()
         output=doc.with_suffix(".pdf")
         output.write_bytes(pdf(b"export"))
-        with mock.patch.object(tv,"walk",side_effect=AssertionError):
+        with mock.patch("texview_core.files.walk",side_effect=AssertionError):
             item=self.add(doc)
             a,b=self.serve()
         ident=item["id"]

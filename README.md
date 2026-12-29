@@ -97,6 +97,8 @@ The browser uses bundled PDF.js resources with no CDN. [Security boundaries](SEC
 
 ## Verify or package
 
+Keep the complete `scripts/` directory when upgrading. `doctor --json` reports missing server modules and reader assets. The existing command line, project registry and browser-local review records require no migration.
+
 ```sh
 python3 -I -B texview.py doctor
 python3 -B -m unittest discover tests
@@ -104,6 +106,6 @@ python3 -I -B tools/package.py --build
 (cd dist && sha256sum -c SHA256SUMS)
 ```
 
-The [distribution guide](docs/distribution.md) lists the six local artifacts, installation checks and the text-only marketplace package. For maintenance see [contributing](CONTRIBUTING.md), [interaction tests](docs/interaction-checks.md) and the [full Chinese reference](README.zh-CN.md).
+The [distribution guide](docs/distribution.md) lists the six local artifacts, installation checks and the text-only marketplace package. For maintenance see the [code map and benchmark](docs/architecture.md), [contributing guide](CONTRIBUTING.md), [interaction tests](docs/interaction-checks.md) and [full Chinese reference](README.zh-CN.md).
 
 The bundled [PDF.js notices](scripts/static/vendor/pdfjs/NOTICE) and [license](scripts/static/vendor/pdfjs/LICENSE) apply to the vendored components. No separate license has been granted for the original project code.

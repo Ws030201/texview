@@ -11,6 +11,7 @@ import unittest
 from unittest import mock
 
 from tools import install
+from scripts.texview_core import installation
 
 
 class Installation(unittest.TestCase):
@@ -101,3 +102,49 @@ class Installation(unittest.TestCase):
         for path in (link, link/"nested", self.target):
             with self.subTest(path=path), self.assertRaises(ValueError):
                 install.install(path, False)
+
+    def test_runtime_inventory_covers_each_server_module_and_web_asset(self):
+        for folder, names, extensions in (
+            ("texview_core", installation.CORE_FILES, {".py"}),
+            ("static", installation.WEB_FILES, {".html", ".js", ".mjs", ".css", ".svg"}),
+        ):
+            root = install.SOURCE / "scripts" / folder
+            actual = [p.name for p in root.iterdir() if p.is_file() and p.suffix in extensions]
+            self.assertCountEqual(names, actual, folder)
+
+    def test_partial_skill_is_diagnosable_and_check_still_works_without_the_server(self):
+        self.original()
+        install.install(self.target, True, skill_only=True)
+        scripts = self.target / "scripts"
+        project = self.root / "example"
+        project.mkdir()
+        (project / "main.tex").write_text(r"\documentclass{article}")
+        (project / "texview_core.py").write_text("raise AssertionError('must not import project code')")
+        env = {**os.environ, "TEXVIEW_HOME": str(self.root / "state")}
+
+        def run(*args):
+            return subprocess.run(
+                [sys.executable, "-I", "-S", str(scripts / "texview.py"), *args],
+                env=env, cwd=project, capture_output=True, timeout=10,
+            )
+
+        self.assertEqual(run("list", ".", "--json").returncode, 0)
+        self.assertFalse(list(scripts.rglob("__pycache__")))
+        missing = scripts / "texview_core/word.py"
+        missing.rename(self.root / "missing.py")
+        link = scripts / "static/shelf-covers.js"
+        original = self.root / "asset.js"
+        link.rename(original)
+        link.symlink_to(original)
+        result = run("doctor", "--json")
+        self.assertEqual(result.returncode, 1)
+        report = json.loads(result.stdout)
+        self.assertFalse(report["checks"]["server"])
+        self.assertFalse(report["checks"]["reader"])
+        self.assertCountEqual(report["missing"], ["texview_core/word.py", "static/shelf-covers.js"])
+        self.assertEqual(json.loads(run("check", ".", "--json").stdout)["main"], "main.tex")
+        broken = run("list", ".", "--json")
+        self.assertNotEqual(broken.returncode, 0)
+        self.assertIn(b"doctor", broken.stderr)
+        self.assertNotIn(b"Traceback", broken.stderr)
+        self.assertFalse((self.root / "state").exists())

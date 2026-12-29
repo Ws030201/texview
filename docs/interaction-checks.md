@@ -2,6 +2,12 @@
 
 The original [December design review](https://github.com/Ws030201/texview/tree/7382506ddf996d229c66f99842bc71961f9be809/docs/design-review) describes the earlier product. This page records the follow-up checks for 1.0.0. The historical report, screenshots and baseline hashes are preserved.
 
+## 1.1.1 polling and downloads
+
+- Run the indexing tests with `python3 -B -m unittest discover tests -p test_indexing.py`. An updated file invalidates its own reader, including when the replacement preserves both size and timestamp. Changes to another paper refresh the shelf without interrupting the reader.
+- Run `python3 -B tools/check_library.py` to cancel a delayed ZIP manifest, replace a PDF between review and confirmation, verify that the old selection is rejected and download a newly reviewed archive.
+- Use the [synthetic benchmark](architecture.md#measure-a-change) to compare first indexing, idle polling, edits and response sizes on the same host.
+
 ## 1.1.0 review checks
 
 Use `python3 -B tools/check_demo.py --screenshots /tmp/texview-review` for the [figure editor](demo-annotation.png), [touch layout](demo-figure-mobile.png), [Chinese dark mode](demo-annotation-zh.png) and [review list](demo-feedback.png). The fixture creates temporary synthetic studies. Firefox WebDriver drives real mouse and emulated touch input. No physical handset is required by the test.

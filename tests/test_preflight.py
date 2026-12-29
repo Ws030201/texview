@@ -181,7 +181,7 @@ Underfull \hbox at lines 46--50
                 self.assertNotEqual(data["verdict"],"pass")
 
     def test_doctor_never_accesses_live_project_or_returns_secrets(self):
-        with patch.object(tv,"management_home",side_effect=AssertionError):
+        with patch("texview_core.cli.management_home",side_effect=AssertionError):
             import contextlib
             import io
             output=io.StringIO()

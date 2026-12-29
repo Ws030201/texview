@@ -479,6 +479,10 @@ python3 ~/.agents/skills/texview/scripts/texview.py open
 
 ## 验证与打包
 
+升级时保留整个 `scripts/` 目录。`scripts/texview.py` 负责启动，`scripts/texview_core/` 保存服务端模块，`scripts/static/` 包含离线阅读器。原有命令、项目清单、阅读进度和备注无需迁移。若复制后无法启动，运行 `python3 -I -B texview.py doctor --json` 查看缺失或异常的文件。
+
+首页每 3 秒查询一次精简状态，有变化时再获取完整项目列表。阅读中的文稿单独判断更新，同项目的其他 PDF 变化时不会打断当前备注。详见[模块说明与性能实测](docs/architecture.md)。运行 `python3 -I -B tools/benchmark.py --rounds 15` 可以用临时样本复测，不会读取私人项目库。
+
 ```bash
 python3 -m unittest discover tests
 python3 tools/check_preview.py
@@ -518,7 +522,7 @@ python3 -B tools/package.py --build
 
 准备公开仓库时，解压 `texview-source.zip` 到空目录，检查其中的 `texview/` 内容和截图，仅使用这个目录。不要把论文工作区、服务器账户配置、个人启动器或带口令的阅读链接提交到仓库。打包脚本只在本机生成文件，不会连接或发布到 GitHub。部署和阅读仍由自己的服务器与本地客户端完成。
 
-修改登录页、`tools/connect.html` 或 `tools/library_windows.ps1` 后执行 `python3 -B tools/library_launcher.py` 重新生成通用启动器。新增发行文件时更新 `tools/public_source.py`。第三方资源升级后需重新审阅清单、许可证和校验值。
+修改登录页、`tools/connect.html` 或 `tools/library_windows.ps1` 后执行 `python3 -B tools/library_launcher.py` 重新生成通用启动器。新增服务端模块和网页资源时更新 `scripts/texview_core/installation.py`，新增示例、文档或测试时更新 `tools/public_source.py`。第三方资源升级后需重新审阅清单、许可证和校验值。
 
 ## 离线资源
 

@@ -1,8 +1,6 @@
 """Exercise the actual BaseHTTPRequestHandler, including HEAD, without a LAN port."""
 import http.client
 import json
-import socket
-import threading
 import types
 from pathlib import Path
 import texview as tv

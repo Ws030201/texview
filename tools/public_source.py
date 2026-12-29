@@ -1,9 +1,9 @@
 """Explicit inputs shared by all archives. Never walk a user's working tree."""
-import hashlib
 from pathlib import Path
 import re
 import zipfile
 
+from scripts.texview_core import installation
 from tools import library_launcher
 
 
@@ -25,7 +25,7 @@ FILES = {
         texview.ps1 texview.sh
     """,
     "docs": """
-        agents.md quickstart.md interaction-checks.md distribution.md marketplace.md
+        agents.md architecture.md quickstart.md interaction-checks.md distribution.md marketplace.md
         demo-library.png demo-project.png demo-project-mobile.png demo-compare.png
         demo-reader.png demo-reader-mobile.png demo-login.png demo-add.png download-review.png
         demo-annotation.png demo-annotation-zh.png demo-figure-mobile.png demo-annotation-mobile.png
@@ -38,25 +38,19 @@ FILES = {
         project-parallel.png project-parallel-mobile.png library-search.png
         reader.png versions.png
     """,
-    "scripts/static": """
-        annotations.css annotations.js marks.js figure-notes.js app.js common.js compare.js compat.mjs delta.js desk.js diagnostics.js diff.js feedback.js
-        figures.css figures.js index.html language.js library.css library.html library.js project.css project.js login.html mark.svg
-        parallel.js parallel.css shelf-state.js shelf-search.js
-        navigation.js paper-layout.js reader.js reading.css reading.js records.js review.js start.js
-        style.css text-search.js vendor/pdfjs/SHA256SUMS workbench.js worker.mjs
-    """,
+    "scripts/texview_core": " ".join(installation.CORE_FILES),
+    "scripts/static": " ".join(installation.WEB_FILES),
     "tests": """
-        support.py test_build.py test_collections.py test_core.py test_external.py test_installer.py test_library.py
+        support.py test_build.py test_collections.py test_core.py test_external.py test_indexing.py test_installer.py test_library.py
         test_login.py test_localization.py test_management.py test_preflight.py test_preview.py test_project_session.py test_site.py test_tracking.py
     """,
     "tools": """
-        check_browser.py check_demo.py check_product.py check_launcher.ps1 check_library.py check_library_ssh.py check_live.py
+        benchmark.py check_browser.py check_demo.py check_product.py check_launcher.ps1 check_library.py check_library_ssh.py check_live.py
         check_login.py check_preview.py check_ui.mjs configure_site.py connect.html install.py library_launcher.py
         library_windows.ps1 package.py public_source.py
     """,
 }
-VENDOR = Path("scripts/static/vendor/pdfjs")
-MANIFEST_SHA256 = "bbc4c54727face840ab6c7b8883ef5744527b39c3a028237d4a0c21b3926a1f7"
+VENDOR = Path("scripts/static") / installation.PDFJS
 SECRET = re.compile(rb"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----|\bgh[pousr]_[A-Za-z0-9]{30,}"
                     rb"|\bgithub_pat_[A-Za-z0-9_]{40,}|[?&](?:token|ticket)=[A-Za-z0-9_-]{24,}"
                     rb"|\b(?:token|organizer_token)\s*=\s*['\"][A-Za-z0-9_-]{20,128}['\"]")
@@ -71,11 +65,9 @@ def ordinary(root, rel):
 
 def names(root):
     paths = {Path(folder) / item for folder, group in FILES.items() for item in group.split()}
-    index = ordinary(root, VENDOR / "SHA256SUMS").read_bytes()
-    if hashlib.sha256(index).hexdigest() != MANIFEST_SHA256:
-        raise ValueError("PDF.js 清单已变动，请核对来源与许可证后更新公开包校验值")
-    for line in index.decode().splitlines():
-        paths.add(VENDOR / line.split("  ", 1)[1])
+    paths.add(VENDOR / "SHA256SUMS")
+    for name, _ in installation.vendor_files(root / "scripts/static"):
+        paths.add(VENDOR / name)
     return sorted(paths)
 
 

@@ -129,7 +129,22 @@ assert.deepEqual(afterErase.pairs.p.annotations.map(n=>n.note),["focus"]);
 assert.deepEqual(Object.keys(afterErase.pairs.p.pages),["2/2"]);
 assert.deepEqual(mergeReviews(initial,cleared,initial),cleared);
 console.log("Concurrent tabs preserve independent edits and do not restore erased entries");
-import {comparisonIds,readingLabel,updated,rememberPDF,pageFor,recentPaper,paperPath,matchesTerms,paperOptions} from "../scripts/static/shelf-state.js";
+import {comparisonIds,readingLabel,updated,rememberPDF,pageFor,recentPaper,paperPath,matchesTerms,paperOptions,indexShelf} from "../scripts/static/shelf-state.js";
+import {bundleParams} from "../scripts/static/shelf-downloads.js";
+const publications = [
+  {id:"a", status:"ready", name:"Draft", figures:2, updated:1, discovered:false, v:"v1"},
+  {id:"b", status:"stale", name:"Other", figures:0, updated:3, discovered:true, v:"v2"},
+];
+const rawGroup = {id:"root", available:true, ids:["b","a"], documents:2, pdfs:2, figures:3};
+const shelf = indexShelf({items:publications, projects:[rawGroup]}, new Intl.Collator("en"));
+assert.deepEqual(shelf.items[0].papers, publications);
+assert.equal(shelf.items[0].freeImages, 1);
+assert.equal(shelf.items[0].status, "mixed");
+assert.equal(shelf.documentsById.get("b"), publications[1]);
+assert(!Object.hasOwn(rawGroup, "papers"));
+assert.deepEqual(bundleParams(shelf.items, "figures"), {projects:"root",mode:"figures"});
+assert.deepEqual(bundleParams(publications, "pdf"), {ids:"a,b",v:"v1,v2",mode:"pdf"});
+console.log("Project grouping, figure ownership and version-pinned download parameters passed");
 const storageMock=new Map();
 globalThis.localStorage={getItem:key=>storageMock.get(key)??null,setItem:(key,value)=>storageMock.set(key,value)};
 const english={id:"a",docId:"first",pdf:"paper.pdf",v:"v1"};

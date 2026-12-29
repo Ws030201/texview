@@ -118,16 +118,20 @@ export function fail(err){
   if(err?.name==="AbortError")return;
   toast(err?.message||String(err));
 }
-export async function api(url,body,csrf){
-  const res=await fetch(url,body===undefined?{cache:"no-store"}:{
-    method:"POST",headers:{"Content-Type":"application/json","X-Texview-CSRF":csrf||""},
-    body:JSON.stringify(body)
-  });
-  const result=await res.json().catch(()=>({}));
+export async function request(url, options={}){
+  const res=await fetch(url,{cache:"no-store",...options});
   if(!res.ok){
     if(res.status===401 && url!=="/api/login") location.pathname==="/"?location.reload():location.replace("/");
+    const result=await res.json().catch(()=>({}));
     const missing=english&&/^未安装 ([\w.-]+)，请检查 PATH$/.exec(result.error);
     throw new Error(missing?missing[1]+" is not installed. Check PATH.":T(result.error)||"HTTP "+res.status);
   }
-  return result;
+  return res;
+}
+export async function api(url,body,csrf){
+  const res=await request(url,body===undefined?{}:{
+    method:"POST",headers:{"Content-Type":"application/json","X-Texview-CSRF":csrf||""},
+    body:JSON.stringify(body)
+  });
+  return res.json();
 }

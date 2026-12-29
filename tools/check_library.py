@@ -20,6 +20,44 @@ def cli(*parts):
                                               timeout=20))
 
 
+def verify_bundle_retry(b, folder):
+    """Cancel a slow plan and reject changed files before the next real download."""
+    # Only the first planning request is delayed. Every subsequent request is real.
+    b.script("""
+        const original = window.fetch;
+        window.fetch = function(url, options) {
+          if (!String(url).startsWith('/api/bundle/plan?')) return original(url, options);
+          window.fetch = original;
+          window.planSignal = options.signal;
+          return new Promise((_, reject) => options.signal.addEventListener('abort', () => {
+            reject(new DOMException('cancelled', 'AbortError'));
+          }, {once:true}));
+        };
+        g('batchPDF').click();
+    """)
+    b.wait("g('sheet').open && window.planSignal && g('batchPDF').disabled")
+    b.script("g('sheet').close()")
+    b.wait("window.planSignal.aborted && !g('batchPDF').disabled")
+    b.script("""
+        window.coverVersions = () => Array.from(document.querySelectorAll('.papers .paperCover'),
+                                                n => n.dataset.key).sort().join();
+        window.beforeChange = window.coverVersions();
+        g('batchPDF').click();
+    """)
+    b.wait("g('sheet').open && g('confirmDownload') && !g('confirmDownload').disabled")
+    # A new inode with identical content must still invalidate an old ZIP selection.
+    source = folder / "lab/appendix.pdf"
+    temporary = source.with_suffix(".new")
+    temporary.write_bytes(source.read_bytes())
+    temporary.replace(source)
+    b.script("g('confirmDownload').click()")
+    b.wait("g('sheet').open && g('confirmDownload').hidden && !g('details').querySelector('.accessError').hidden")
+    assert not (b.download_dir / "texview-2.zip").exists()
+    b.script("g('sheet').close()")
+    b.wait("window.coverVersions() !== window.beforeChange && !g('batchPDF').disabled")
+    print("Cancelled ZIP planning and rejected a changed selection before retry.", flush=True)
+
+
 def compare_papers(b,folder):
     b.script("document.querySelector('.openPair').click()")
     b.wait("g('parallel').open && document.querySelectorAll('.pairReader canvas').length>=2 && !g('pairLock').disabled")
@@ -244,6 +282,7 @@ batches is larger in the first half of the experiment.
     b.wait("g('parallel').open && !g('pairLock').disabled")
     b.script("g('pairClose').click()")
     b.wait("!g('batch').hidden && g('selected').innerText.includes('2 篇')")
+    verify_bundle_retry(b, folder)
     b.script("g('batchPDF').click()")
     b.wait("g('confirmDownload') && document.querySelectorAll('.zipSection').length===2")
     b.script("g('confirmDownload').click()")
